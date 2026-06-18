@@ -6,6 +6,7 @@ from .candidates import router as candidates_router
 from .jobs import router as jobs_router
 from .match import router as match_router
 from .stats import router as stats_router
+from .auth import router as auth_router
 
 api_router = APIRouter()
 api_router.include_router(health_router)                                       # /health
@@ -13,3 +14,4 @@ api_router.include_router(candidates_router, prefix="/api")                    #
 api_router.include_router(jobs_router, prefix="/api")                          # /api/jobs/*
 api_router.include_router(match_router, prefix="/api")                         # /api/fast-match, /api/reload-rules
 api_router.include_router(stats_router, prefix="/api")                         # /api/stats, /api/tracking/stats
+api_router.include_router(auth_router, prefix="/api")                          # /api/auth/register, /api/auth/login

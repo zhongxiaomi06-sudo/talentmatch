@@ -2,7 +2,6 @@
 const API_BASE = '/api';
 
 function parseError(res, errBody) {
-  // 返回结构化错误信息，供页面组件展示
   let msg = `请求失败 (${res.status})`;
   try {
     const j = JSON.parse(errBody);
@@ -32,7 +31,6 @@ async function request(path, options = {}) {
     return text ? JSON.parse(text) : null;
   } catch (e) {
     if (e.name === 'AbortError') throw e;
-    // 把网络错误也包装成统一格式
     if (!e.status) {
       throw { status: 0, message: '网络连接失败，请检查服务是否运行' };
     }
@@ -40,40 +38,85 @@ async function request(path, options = {}) {
   }
 }
 
-// /health is mounted at root, not under /api/
 async function getHealth() {
   const res = await fetch('/health');
   if (!res.ok) throw { status: res.status, message: '系统服务连接失败' };
   return res.json();
 }
 
+// ── 认证 ──
+let _authToken = localStorage.getItem('talentmatch_auth_token') || '';
+
+function setAuthToken(token) {
+  _authToken = token;
+  localStorage.setItem('talentmatch_auth_token', token);
+}
+
+function getAuthToken() {
+  return _authToken || localStorage.getItem('talentmatch_auth_token') || '';
+}
+
+async function authRequest(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...options.headers };
+  const token = getAuthToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return request(path, { ...options, headers });
+}
+
 export const api = {
   getHealth,
+  setAuthToken,
+  getAuthToken: () => getAuthToken(),
 
-  // 候选人
+  // ── 认证 ──
+  login: (username, password) =>
+    request('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    }),
+  register: (username, password, display_name = '', role = '猎头顾问') =>
+    request('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ username, password, display_name, role }),
+    }),
+  getProfile: () => request('/auth/me'),
+
+  // ── 候选人 ──
   getCandidates: (query) =>
     request(query ? `/candidates/search/${encodeURIComponent(query)}` : '/candidates'),
   getCandidate: (id) => request(`/candidates/${id}`),
   deleteCandidate: (id) => request(`/candidates/${id}`, { method: 'DELETE' }),
 
-  // 职位
+  // ── 职位 ──
   getJobs: (status) => request(`/jobs?status=${status || 'active'}`),
   createJob: (data) => request('/jobs', { method: 'POST', body: JSON.stringify(data) }),
   getJob: (id) => request(`/jobs/${id}`),
   getJobMatches: (id) => request(`/jobs/${id}/matches`),
 
-  // 匹配 — 发 JSON body（后端 Pydantic model）
+  // ── 匹配 ──
   fastMatch: (jdText, limit = 20) =>
     request('/fast-match', {
       method: 'POST',
       body: JSON.stringify({ jd_text: jdText, limit }),
     }),
+  compareCandidates: (candidateIds, jdText) =>
+    request('/compare', {
+      method: 'POST',
+      body: JSON.stringify({ candidate_ids: candidateIds, jd_text: jdText }),
+    }),
+  explainMatch: (candidateId, jdText) =>
+    request(`/explain/${candidateId}?jd_text=${encodeURIComponent(jdText)}`),
+  getMatchHistory: (limit = 20) =>
+    request(`/history?limit=${limit}`),
+  getMatchRules: () => request('/match-rules'),
 
-  // 统计
+  // ── 统计 ──
   getStats: () => request('/stats'),
+  getCandidateStats: () => request("/candidates/stats"),
+  getJobStats: () => request("/jobs/stats"),
   getTrackingStats: () => request('/tracking/stats'),
 
-  // 批量上传
+  // ── 批量上传 ──
   uploadFile: async (file) => {
     const fd = new FormData();
     fd.append('file', file);
