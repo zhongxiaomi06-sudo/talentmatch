@@ -173,11 +173,13 @@ class SqliteBackend(StorageBackend):
         data["id"] = cid
         data["updated_at"] = datetime.now().isoformat()
 
-        for field in ("skills", "education", "work_experience", "projects", "highlights", "industry_tags"):
+        for field in ("skills", "education", "work_experience", "projects", "highlights", 
+                        "industry_tags", "tags", "contact_notes", "career_stability", "tech_depth"):
             if isinstance(data.get(field), (list, dict)):
                 data[field] = json.dumps(data[field], ensure_ascii=False)
-        if isinstance(data.get("skills_classified"), dict):
-            data["skills_classified"] = json.dumps(data["skills_classified"], ensure_ascii=False)
+        for field in ("skills_classified",):
+            if isinstance(data.get(field), (list, dict)):
+                data[field] = json.dumps(data[field], ensure_ascii=False)
 
         salary = data.pop("salary_signal", {})
         if isinstance(salary, dict):
@@ -206,6 +208,27 @@ class SqliteBackend(StorageBackend):
         else:
             data.setdefault("created_at", datetime.now().isoformat())
             data.setdefault("source", "web")  # ensure no empty source
+        
+        # ── 自动行业分类 ──
+        if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
+            try:
+                from matching.industry_classifier import enrich_with_llm
+                skills_raw = data.get("skills", "[]")
+                if isinstance(skills_raw, str):
+                    import json as _json
+                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
+                else:
+                    skills = skills_raw or []
+                tags = enrich_with_llm(
+                    current_company=data.get("current_company", ""),
+                    current_role=data.get("current_role", ""),
+                    skills=skills,
+                    summary=data.get("summary", ""),
+                )
+                if tags:
+                    data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
+            except ImportError:
+                pass  # classifier not available
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO candidates ({cols}) VALUES ({placeholders})", list(data.values()))
@@ -319,6 +342,27 @@ class SqliteBackend(StorageBackend):
         else:
             data.setdefault("created_at", datetime.now().isoformat())
             data.setdefault("source", "web")  # ensure no empty source
+        
+        # ── 自动行业分类 ──
+        if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
+            try:
+                from matching.industry_classifier import enrich_with_llm
+                skills_raw = data.get("skills", "[]")
+                if isinstance(skills_raw, str):
+                    import json as _json
+                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
+                else:
+                    skills = skills_raw or []
+                tags = enrich_with_llm(
+                    current_company=data.get("current_company", ""),
+                    current_role=data.get("current_role", ""),
+                    skills=skills,
+                    summary=data.get("summary", ""),
+                )
+                if tags:
+                    data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
+            except ImportError:
+                pass  # classifier not available
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO jobs ({cols}) VALUES ({placeholders})", list(data.values()))
@@ -471,6 +515,27 @@ class SqliteBackend(StorageBackend):
         else:
             data.setdefault("created_at", datetime.now().isoformat())
             data.setdefault("source", "web")  # ensure no empty source
+        
+        # ── 自动行业分类 ──
+        if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
+            try:
+                from matching.industry_classifier import enrich_with_llm
+                skills_raw = data.get("skills", "[]")
+                if isinstance(skills_raw, str):
+                    import json as _json
+                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
+                else:
+                    skills = skills_raw or []
+                tags = enrich_with_llm(
+                    current_company=data.get("current_company", ""),
+                    current_role=data.get("current_role", ""),
+                    skills=skills,
+                    summary=data.get("summary", ""),
+                )
+                if tags:
+                    data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
+            except ImportError:
+                pass  # classifier not available
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO interview_plans ({cols}) VALUES ({placeholders})", list(data.values()))

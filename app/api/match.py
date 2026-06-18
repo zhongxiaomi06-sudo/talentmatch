@@ -98,6 +98,7 @@ def _score_one(engine, full: dict, job: dict):
     return {
         "candidate_id": full.get("id", ""),
         "candidate_name": full.get("name", "未知"),
+        "job_title": job.get("title", ""),
         "current_role": full.get("current_role", ""),
         "current_company": full.get("current_company", ""),
         "years_experience": full.get("years_experience", 0),
@@ -122,13 +123,17 @@ def _save_matches(storage, job_id: str, results: list):
         now = datetime.now().isoformat()
         for r in results:
             mid = str(uuid.uuid4())
+            # 从候选人/岗位数据取名称
+            cname = r.get("candidate_name", "") or r.get("name", "")
+            jtitle = r.get("job_title", "") or job_id.replace("fast_", "").replace("_", " ")
             conn.execute(
                 """INSERT OR IGNORE INTO matches 
-                   (id, candidate_id, job_id, overall_score, skill_score,
+                   (id, candidate_id, job_id, candidate_name, job_title,
+                    overall_score, skill_score,
                     experience_score, matched_skills, missing_skills,
                     strengths, gaps, reasoning, explanation, recommendation, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (mid, r["candidate_id"], job_id,
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (mid, r["candidate_id"], job_id, cname, jtitle,
                  r["overall_score"], r["skill_score"], r["experience_score"],
                  json.dumps(r["matched_skills"]), json.dumps(r["missing_skills"]),
                  json.dumps(r["strengths"]), json.dumps(r["gaps"]),

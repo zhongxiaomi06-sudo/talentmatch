@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import {
   Table, Button, Modal, Form, Input, Select, Tag, Typography, Space,
   Card, Row, Col, Statistic, message, Badge, Tooltip, Empty,
-  Flex, Avatar, Divider, Spin,
+  Flex, Avatar, Divider, Spin, Drawer, Descriptions, List,
 } from 'antd';
 import {
   PlusOutlined, ThunderboltOutlined, SearchOutlined,
   TeamOutlined, CloseCircleOutlined, WarningOutlined,
   ReloadOutlined, FilterOutlined, BankOutlined,
+  InfoCircleOutlined, EnvironmentOutlined, DollarOutlined,
 } from '@ant-design/icons';
 import { api } from '../api';
 import { trackEvent } from '../hooks/useTracking';
@@ -29,6 +30,8 @@ export default function Jobs({ navigate }) {
   const [searchText, setSearchText] = useState('');
   const [pagination, setPagination] = useState({ current: 1, pageSize: 20, total: 0 });
   const [modalOpen, setModalOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [selectedJob, setSelectedJob] = useState(null);
   const [stats, setStats] = useState(null);
   const [form] = Form.useForm();
 
@@ -219,6 +222,10 @@ export default function Jobs({ navigate }) {
           columns={columns}
           rowKey={r => r.id}
           loading={loading}
+          onRow={(record) => ({
+            onClick: () => { setSelectedJob(record); setDetailOpen(true); },
+            style: { cursor: 'pointer' },
+          })}
           pagination={{
             ...pagination,
             showSizeChanger: true,
@@ -249,6 +256,97 @@ export default function Jobs({ navigate }) {
             <TextArea rows={5} placeholder="职位描述、职责要求…" style={{ borderRadius: 6 }} />
           </Form.Item>
         </Form>
+
+      {/* 职位详情 Drawer */}
+      <Drawer
+        title={selectedJob ? <><InfoCircleOutlined /> {selectedJob.title}</> : ''}
+        placement="right"
+        width={520}
+        onClose={() => { setDetailOpen(false); setSelectedJob(null); }}
+        open={detailOpen}
+        extra={
+          <Space>
+            <Button type="primary" ghost size="small" icon={<ThunderboltOutlined />}
+              onClick={() => { setDetailOpen(false); if(selectedJob) navigate('match', { jobId: selectedJob.id }); }}>
+              匹配候选人
+            </Button>
+          </Space>
+        }
+      >
+        {selectedJob && (
+          <>
+            <Descriptions column={2} size="small" bordered style={{ marginBottom: 16 }}>
+              <Descriptions.Item label="公司" span={2}>
+                <BankOutlined style={{ marginRight: 4 }} />{selectedJob.company || '-'}
+              </Descriptions.Item>
+              <Descriptions.Item label="薪资" span={2}>
+                <DollarOutlined style={{ marginRight: 4, color: '#722ed1' }} />
+                <Text strong style={{ color: '#722ed1' }}>{selectedJob.salary_range || '-'}</Text>
+              </Descriptions.Item>
+              <Descriptions.Item label="经验要求" span={2}>
+                {selectedJob.min_years_experience || 0} - {selectedJob.max_years_experience || 20} 年
+              </Descriptions.Item>
+              <Descriptions.Item label="地点">{selectedJob.location || '-'}</Descriptions.Item>
+              <Descriptions.Item label="状态">
+                {selectedJob.status === 'active'
+                  ? <Badge status="success" text="活跃中" />
+                  : <Badge status="default" text="已关闭" />}
+              </Descriptions.Item>
+              <Descriptions.Item label="行业" span={2}>{selectedJob.industry || '-'}</Descriptions.Item>
+              <Descriptions.Item label="学历要求" span={2}>{selectedJob.education || '-'}</Descriptions.Item>
+            </Descriptions>
+
+            <Divider orientation="left" style={{ fontSize: 12, color: '#8c8c8c' }}>职位描述</Divider>
+            <div style={{ background: '#fafafa', borderRadius: 6, padding: 12, marginBottom: 16 }}>
+              <Text style={{ whiteSpace: 'pre-wrap', fontSize: 12 }}>{selectedJob.description || '暂无描述'}</Text>
+            </div>
+
+            {(() => {
+              try {
+                const skills = Array.isArray(selectedJob.required_skills)
+                  ? selectedJob.required_skills
+                  : JSON.parse(selectedJob.required_skills || '[]');
+                if (!skills || skills.length === 0) return null;
+                return (
+                  <>
+                    <Divider orientation="left" style={{ fontSize: 12, color: '#8c8c8c' }}>技能要求</Divider>
+                    <Flex gap={4} wrap style={{ marginBottom: 16 }}>
+                      {skills.map(s => <Tag key={s} color="blue">{s}</Tag>)}
+                    </Flex>
+                  </>
+                );
+              } catch(e) { return null; }
+            })()}
+
+            {(() => {
+              try {
+                const pref = Array.isArray(selectedJob.preferred_skills)
+                  ? selectedJob.preferred_skills
+                  : JSON.parse(selectedJob.preferred_skills || '[]');
+                if (!pref || pref.length === 0) return null;
+                return (
+                  <>
+                    <Divider orientation="left" style={{ fontSize: 12, color: '#8c8c8c' }}>优先技能</Divider>
+                    <Flex gap={4} wrap style={{ marginBottom: 16 }}>
+                      {pref.map(s => <Tag key={s} color="green">{s}</Tag>)}
+                    </Flex>
+                  </>
+                );
+              } catch(e) { return null; }
+            })()}
+
+            <Divider orientation="left" style={{ fontSize: 12, color: '#8c8c8c' }}>元信息</Divider>
+            <Descriptions column={1} size="small">
+              <Descriptions.Item label="ID">{selectedJob.id}</Descriptions.Item>
+              <Descriptions.Item label="创建时间">{selectedJob.created_at}</Descriptions.Item>
+              <Descriptions.Item label="来源">
+                {selectedJob.source_url ? <Tag color="orange">爬取</Tag> : <Tag>手动创建</Tag>}
+              </Descriptions.Item>
+            </Descriptions>
+          </>
+        )}
+      </Drawer>
+
       </Modal>
     </div>
   );
