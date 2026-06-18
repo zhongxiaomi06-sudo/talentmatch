@@ -1,0 +1,58 @@
+version: "3.8"
+
+services:
+  chromadb:
+    image: chromadb/chroma:0.5.23
+    container_name: recruit-chroma
+    restart: unless-stopped
+    volumes:
+      - ./data/chromadb:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+      - CHROMA_SERVER_CORS_ALLOW_ORIGINS=["*"]
+    ports:
+      - "127.0.0.1:8001:8000"
+    networks:
+      - recruit-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: recruit-redis
+    restart: unless-stopped
+    volumes:
+      - ./data/redis:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    networks:
+      - recruit-net
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: recruit-bot
+    restart: unless-stopped
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "0.0.0.0:8878:8878"
+    environment:
+      - FEISHU_APP_ID=${FEISHU_APP_ID:-cli_aaa0d8ccb4ba5bcb}
+      - FEISHU_APP_SECRET=${FEISHU_APP_SECRET}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
+      - DB_PATH=/app/data/sqlite/recruit.db
+      - UPLOAD_DIR=/app/data/uploads
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - REDIS_URL=redis://redis:6379/0
+      - LOG_LEVEL=INFO
+    depends_on:
+      - chromadb
+      - redis
+    networks:
+      - recruit-net
+
+networks:
+  recruit-net:
+    driver: bridge
