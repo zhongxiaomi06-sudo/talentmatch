@@ -24,11 +24,14 @@ async def api_stats():
     jobs = conn.execute("SELECT COUNT(*) FROM jobs WHERE status='active'").fetchone()[0]
     matches = conn.execute("SELECT COUNT(*) FROM matches").fetchone()[0]
     feedback = conn.execute("SELECT COUNT(*) FROM feedback").fetchone()[0]
+    total_cand = conn.execute("SELECT COUNT(*) FROM candidates").fetchone()[0]
     conn.close()
     
     return {
         "candidates": cand,
+        "total_candidates": total_cand,
         "active_jobs": jobs,
         "matches": matches,
         "feedback": feedback,
+        "note": "candidates=真实数据(过滤训练样本), total_candidates=全部数据"
     }

@@ -5,7 +5,7 @@ from storage import get_storage
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 
-EXCLUDE_SOURCES = ("rds_sync",)
+EXCLUDE_SOURCES = ("rds_sync", "legacy_test", "generated", "training")
 
 
 @router.get("/industry")
@@ -70,8 +70,12 @@ async def source_distribution():
     storage = get_storage()
     conn = storage._get_conn()
     rows = conn.execute("""
-        SELECT COALESCE(NULLIF(source, ''), 'web') as src, COUNT(*) as cnt
+        SELECT CASE 
+          WHEN source IS NULL OR source = '' THEN 'web'
+          ELSE source
+        END as src, COUNT(*) as cnt
         FROM candidates
+        WHERE source NOT IN ('rds_sync', 'legacy_test', 'generated', 'training')
         GROUP BY src ORDER BY cnt DESC
     """).fetchall()
     conn.close()

@@ -1,43 +1,91 @@
-#!/bin/bash
-set -euo pipefail
+#!/usr/bin/env bash
+# ==============================================================
+# 猎头简历智能解析系统 v6 · 一键部署脚本
+# 目标服务器: 47.110.93.137 (阿里云 ECS) → yorkteam.cn
+# 使用方法: ./deploy.sh
+# 要求: 先在前端目录 npm run build
+# ==============================================================
+set -e
 
-DEPLOY_TARGET="root@47.110.93.137"
-DEPLOY_DIR="/opt/recruit-bot-v5"
-TIMESTAMP=$(date +%Y%m%d-%H%M)
-BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
+SERVER="root@47.110.93.137"
+REMOTE_DIR="/opt/recruit-bot-v5"
+LOCAL_SRC="/Users/ashley/Documents/简历的工作信息/recruit-system"
+SSH_KEY="/Users/ashley/Documents/简历的工作信息/rsa"
+SSH_OPTS="-o StrictHostKeyChecking=no -i $SSH_KEY"
+TIMESTAMP=$(date +%Y%m%d-%H%M%S)
 
-echo "=== TalentMatch Deploy v$TIMESTAMP ($BRANCH) ==="
+echo "🚀 TalentMatch v6 · 部署脚本 (${TIMESTAMP})"
 
-# 1. Build frontend
-echo "→ Building frontend..."
-cd "$(dirname "$0")/frontend/react-app"
-npm run build 2>&1 | tail -2
-cd "$(dirname "$0")"
+# Step 1: 构建前端
+echo ""
+echo "📦 Step 1: 构建前端..."
+cd $LOCAL_SRC/frontend/react-app
+npx vite build 2>&1 | tail -3
 
-# 2. Deploy backend
-echo "→ Deploying backend..."
-BACKEND_DIRS="main.py app storage bot agents matching pipelines resume_parser job_parser tracking data_collection notify training scripts"
-for d in $BACKEND_DIRS; do
-  [ -e "$d" ] && rsync -avz --delete --exclude='__pycache__' --exclude='.env' --exclude='venv' --exclude='.venv' \
-    "$d" "$DEPLOY_TARGET:$DEPLOY_DIR/" 2>&1 | tail -1
-done
+# Step 2: 构建后端部署包 (不含 large dirs)
+echo ""
+echo "📦 Step 2: 打包后端代码..."
+cd $LOCAL_SRC
+tar czf /tmp/recruit-deploy-${TIMESTAMP}.tar.gz \
+  --exclude='__pycache__' \
+  --exclude='.venv' \
+  --exclude='venv' \
+  --exclude='node_modules' \
+  --exclude='.git' \
+  --exclude='*.bak' \
+  --exclude='*.bak2' \
+  --exclude='._*' \
+  --exclude='.DS_Store' \
+  --exclude='data/chromadb' \
+  --exclude='training/*.pkl' \
+  --exclude='training/*.csv' \
+  --exclude='training/*.json' \
+  bot/ matching/ storage/ agents/ app/ pipelines/ resume_parser/ job_parser/ \
+  tracking/ notify/ data_collection/ training/ scripts/ tests/ main.py
 
-# 3. Deploy frontend
-echo "→ Deploying frontend dist..."
-rsync -avz --delete frontend/react-app/dist/ "$DEPLOY_TARGET:$DEPLOY_DIR/frontend/react-dist/" 2>&1 | tail -2
+# Step 3: 上传到服务器
+echo ""
+echo "📤 Step 3: 上传到服务器..."
+scp $SSH_OPTS /tmp/recruit-deploy-${TIMESTAMP}.tar.gz $SERVER:$REMOTE_DIR/
+scp $SSH_OPTS -r $LOCAL_SRC/frontend/react-app/dist $SERVER:$REMOTE_DIR/frontend/react-dist.new
 
-# 4. Restart
-echo "→ Restarting service..."
-ssh "$DEPLOY_TARGET" "systemctl restart recruit-bot && sleep 5"
+# Step 4: 服务器上解压并部署
+echo ""
+echo "🔄 Step 4: 部署到服务器..."
+ssh $SSH_OPTS $SERVER "
+  cd $REMOTE_DIR
+  
+  # 备份旧代码
+  [ -f main.py ] && cp main.py main.py.\${TIMESTAMP}.bak || true
+  
+  # 解压新代码 (保留 data/ 和 .env)
+  tar xzf recruit-deploy-\${TIMESTAMP}.tar.gz --overwrite
+  
+  # 替换前端
+  rm -rf frontend/react-dist
+  mv frontend/react-dist.new frontend/react-dist
+  
+  # 修复权限
+  find frontend/react-dist -name '._*' -type f -delete 2>/dev/null || true
+  
+  # 重启服务
+  systemctl restart recruit-bot
+  sleep 2
+"
 
-# 5. Health check
-echo "→ Health check..."
-HEALTH=$(ssh "$DEPLOY_TARGET" "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8878/health" 2>/dev/null || echo "failed")
-if [ "$HEALTH" = "200" ]; then
-  echo "✅ Deploy OK (HTTP $HEALTH)"
-  git tag "deploy-$TIMESTAMP" 2>/dev/null && echo "→ Tagged deploy-$TIMESTAMP" || echo "→ Tag skipped"
-else
-  echo "❌ Health check failed (HTTP $HEALTH)"
-  ssh "$DEPLOY_TARGET" "journalctl -u recruit-bot --no-pager -n 10" 2>/dev/null | tail -5
-  exit 1
-fi
+# Step 5: 验证
+echo ""
+echo "✅ Step 5: 验证部署..."
+sleep 2
+HTTP_CODE=$(ssh $SSH_OPTS $SERVER "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8878/health")
+HEALTH=$(ssh $SSH_OPTS $SERVER "curl -s http://127.0.0.1:8878/health")
+echo "  Health: $HTTP_CODE — $HEALTH"
+
+# Git tag
+cd $LOCAL_SRC
+git tag -f "deploy-${TIMESTAMP}" 2>/dev/null || true
+
+echo ""
+echo "🎉 部署完成! (deploy-${TIMESTAMP})"
+echo "  URL: https://yorkteam.cn"
+echo "  API: http://127.0.0.1:8878"

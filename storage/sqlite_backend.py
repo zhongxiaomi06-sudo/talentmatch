@@ -190,7 +190,10 @@ class SqliteBackend(StorageBackend):
             "work_experience", "projects", "summary", "highlights",
             "career_stability", "tech_depth", "industry_tags", "role_level",
             "ats_score", "salary_current", "salary_expected", "source_file",
-            "raw_text", "owner_id", "created_at", "updated_at",
+            "raw_text", "owner_id", "source", "implicit_score",
+            "location", "company_tier", "tags", "contact_notes",
+            "last_contacted_at", "salary_expectation_low", "salary_expectation_high",
+            "created_at", "updated_at",
         }
         data = {k: v for k, v in data.items() if k in valid_cols}
 
@@ -202,6 +205,7 @@ class SqliteBackend(StorageBackend):
             conn.execute(f"UPDATE candidates SET {sets} WHERE id=?", vals + [cid])
         else:
             data.setdefault("created_at", datetime.now().isoformat())
+            data.setdefault("source", "web")  # ensure no empty source
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO candidates ({cols}) VALUES ({placeholders})", list(data.values()))
@@ -314,6 +318,7 @@ class SqliteBackend(StorageBackend):
             conn.execute(f"UPDATE jobs SET {sets} WHERE id=?", vals + [jid])
         else:
             data.setdefault("created_at", datetime.now().isoformat())
+            data.setdefault("source", "web")  # ensure no empty source
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO jobs ({cols}) VALUES ({placeholders})", list(data.values()))
@@ -465,6 +470,7 @@ class SqliteBackend(StorageBackend):
             conn.execute(f"UPDATE interview_plans SET {sets} WHERE id=?", vals + [iid])
         else:
             data.setdefault("created_at", datetime.now().isoformat())
+            data.setdefault("source", "web")  # ensure no empty source
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO interview_plans ({cols}) VALUES ({placeholders})", list(data.values()))
