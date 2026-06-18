@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TalentMatch · 猎头智能匹配系统</title>
+    <link rel="stylesheet" href="/static/css/app.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎯</text></svg>">
+</head>
+<body>
+    <button class="sbt" id="sbt" aria-label="菜单">☰</button>
+    <div class="sbo" id="sbo"></div>
+    <div class="app">
+        <aside class="sb" id="sb">
+            <div class="sh"><span style="font-size:20px;">🎯</span><span class="brd">TalentMatch</span><span class="bdg">v7</span></div>
+            <nav class="sn">
+                <button class="ni a" data-p="dashboard"><span class="ic">📊</span> 仪表盘</button>
+                <button class="ni" data-p="candidates"><span class="ic">👥</span> 人才库</button>
+                <button class="ni" data-p="jobs"><span class="ic">💼</span> 职位库</button>
+                <button class="ni" data-p="match"><span class="ic">🎯</span> 智能匹配</button>
+                <button class="ni" data-p="search"><span class="ic">🔍</span> 全局搜索</button>
+                <button class="ni" data-p="batch"><span class="ic">📦</span> 批量导入</button>
+                <button class="ni" data-p="stats"><span class="ic">📈</span> 数据洞察</button>
+            </nav>
+            <div class="sf">上海决胜人力资源 · 猎头系统</div>
+        </aside>
+        <main class="mn">
+            <div class="tb">
+                <div class="tb-l"><span id="pt">仪表盘</span><span id="ps" style="font-size:var(--fs-sm);color:var(--n5);">系统概览</span></div>
+                <div class="tb-r"><span class="sd sg"></span><span style="font-size:var(--fs-sm);color:var(--n5);">系统运行中</span></div>
+            </div>
+            <div id="ct"></div>
+        </main>
+    </div>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

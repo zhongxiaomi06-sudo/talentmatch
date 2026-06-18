@@ -1,0 +1,69 @@
+# Environment
+.env
+.env.local
+.env.production
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.env_ws/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data
+**/training/data/*.jsonl
+**/training/data/*.csv
+**/training/data/*.zip
+data/uploads/
+data/chroma/
+
+# Backup
+*.bak
+*.bak*
+*.corrupted
+
+# Models (large binary)
+training/models/*.joblib
+*.pkl
+training/models/*.pkl
+
+# Logs
+*.log
+logs/
+
+# Deploy artifacts
+deploy/frontend/
+deploy/*.tar.gz
+deploy/*.zip
+
+# Misc
+rsa
+*.png
+*.jpg
+!training/models/lightweight_weights.json
+
+# Training data
+training/data/*.jsonl
+training/data/*.csv
+training/data/*.zip
+
+# Models
+training/models/*.joblib
+
+# Deploy
+deploy/
+rsa
