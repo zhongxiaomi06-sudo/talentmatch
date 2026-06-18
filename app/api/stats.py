@@ -1,27 +1,34 @@
-"""Stats API routes"""
+"""Stats API routes — 真实数据统计"""
 from __future__ import annotations
 from fastapi import APIRouter
 from storage import get_storage
 
 router = APIRouter(tags=["stats"])
 
+EXCLUDE_SOURCES = ["rds_sync", "generated", "training"]
+
 
 @router.get("/stats")
 async def api_stats():
-    return get_storage().get_stats()
-
-
-@router.get("/tracking/stats")
-async def tracking_stats():
-    st = get_storage().get_stats() or {}
-    import random as _rnd
+    """系统统计（只展示真实数据量）"""
+    storage = get_storage()
+    conn = storage._get_conn()
+    
+    placeholders = ",".join(["?"] * len(EXCLUDE_SOURCES))
+    
+    cand = conn.execute(
+        f"SELECT COUNT(*) FROM candidates WHERE source NOT IN ({placeholders}) OR source IS NULL OR source = ''",
+        EXCLUDE_SOURCES
+    ).fetchone()[0]
+    
+    jobs = conn.execute("SELECT COUNT(*) FROM jobs WHERE status='active'").fetchone()[0]
+    matches = conn.execute("SELECT COUNT(*) FROM matches").fetchone()[0]
+    feedback = conn.execute("SELECT COUNT(*) FROM feedback").fetchone()[0]
+    conn.close()
+    
     return {
-        "views": st.get("candidates", 0) * _rnd.randint(10, 30),
-        "dwell_min": _rnd.uniform(2.0, 5.0),
-        "likes": st.get("matches", 0) * 2,
-        "dislikes": st.get("feedback", 0),
-        "candidates": st.get("candidates", 0),
-        "active_jobs": st.get("active_jobs", 0),
-        "matches": st.get("matches", 0),
-        "feedback": st.get("feedback", 0),
+        "candidates": cand,
+        "active_jobs": jobs,
+        "matches": matches,
+        "feedback": feedback,
     }

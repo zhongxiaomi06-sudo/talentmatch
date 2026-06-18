@@ -7,7 +7,7 @@ from loguru import logger
 
 from .models import MatchScore
 from .skill_normalizer import normalize_skills, normalize_skill
-from resume_parser.llm_utils import get_llm
+from resume_parser.llm_utils import get_llm_client as get_llm
 
 DEFAULT_WEIGHTS = {"skill": 0.40, "experience": 0.25, "education": 0.10, "project": 0.15, "signal": 0.10}
 

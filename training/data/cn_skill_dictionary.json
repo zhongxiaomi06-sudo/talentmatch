@@ -1,0 +1,2800 @@
+{
+  "version": "1.0",
+  "skills": [
+    {
+      "en": "python",
+      "cn": "Python",
+      "category": "AI/算法"
+    },
+    {
+      "en": "pytorch",
+      "cn": "PyTorch",
+      "category": "AI/算法"
+    },
+    {
+      "en": "tensorflow",
+      "cn": "TensorFlow",
+      "category": "AI/算法"
+    },
+    {
+      "en": "nlp",
+      "cn": "NLP自然语言处理",
+      "category": "AI/算法"
+    },
+    {
+      "en": "transformer",
+      "cn": "Transformer",
+      "category": "其他"
+    },
+    {
+      "en": "llm",
+      "cn": "大语言模型LLM",
+      "category": "AI/算法"
+    },
+    {
+      "en": "rag",
+      "cn": "RAG检索增强",
+      "category": "AI/算法"
+    },
+    {
+      "en": "deep learning",
+      "cn": "深度学习",
+      "category": "AI/算法"
+    },
+    {
+      "en": "machine learning",
+      "cn": "机器学习",
+      "category": "AI/算法"
+    },
+    {
+      "en": "computer vision",
+      "cn": "计算机视觉",
+      "category": "其他"
+    },
+    {
+      "en": "cv",
+      "cn": "计算机视觉",
+      "category": "其他"
+    },
+    {
+      "en": "mlops",
+      "cn": "MLOps",
+      "category": "其他"
+    },
+    {
+      "en": "recommendation system",
+      "cn": "推荐系统",
+      "category": "其他"
+    },
+    {
+      "en": "langchain",
+      "cn": "LangChain",
+      "category": "其他"
+    },
+    {
+      "en": "java",
+      "cn": "Java",
+      "category": "后端开发"
+    },
+    {
+      "en": "spring boot",
+      "cn": "Spring Boot",
+      "category": "后端开发"
+    },
+    {
+      "en": "spring",
+      "cn": "Spring",
+      "category": "其他"
+    },
+    {
+      "en": "golang",
+      "cn": "Golang",
+      "category": "其他"
+    },
+    {
+      "en": "go",
+      "cn": "Go",
+      "category": "后端开发"
+    },
+    {
+      "en": "rust",
+      "cn": "Rust",
+      "category": "后端开发"
+    },
+    {
+      "en": "c++",
+      "cn": "C++",
+      "category": "其他"
+    },
+    {
+      "en": "kafka",
+      "cn": "Kafka",
+      "category": "后端开发"
+    },
+    {
+      "en": "redis",
+      "cn": "Redis",
+      "category": "后端开发"
+    },
+    {
+      "en": "mysql",
+      "cn": "MySQL",
+      "category": "其他"
+    },
+    {
+      "en": "postgresql",
+      "cn": "PostgreSQL",
+      "category": "其他"
+    },
+    {
+      "en": "mongodb",
+      "cn": "MongoDB",
+      "category": "其他"
+    },
+    {
+      "en": "docker",
+      "cn": "Docker",
+      "category": "后端开发"
+    },
+    {
+      "en": "kubernetes",
+      "cn": "Kubernetes",
+      "category": "其他"
+    },
+    {
+      "en": "k8s",
+      "cn": "K8s",
+      "category": "后端开发"
+    },
+    {
+      "en": "microservices",
+      "cn": "微服务",
+      "category": "其他"
+    },
+    {
+      "en": "grpc",
+      "cn": "gRPC",
+      "category": "其他"
+    },
+    {
+      "en": "restful",
+      "cn": "RESTful API",
+      "category": "其他"
+    },
+    {
+      "en": "fastapi",
+      "cn": "FastAPI",
+      "category": "其他"
+    },
+    {
+      "en": "flask",
+      "cn": "Flask",
+      "category": "其他"
+    },
+    {
+      "en": "django",
+      "cn": "Django",
+      "category": "其他"
+    },
+    {
+      "en": "javascript",
+      "cn": "JavaScript",
+      "category": "前端开发"
+    },
+    {
+      "en": "typescript",
+      "cn": "TypeScript",
+      "category": "前端开发"
+    },
+    {
+      "en": "react",
+      "cn": "React",
+      "category": "前端开发"
+    },
+    {
+      "en": "vue",
+      "cn": "Vue.js",
+      "category": "前端开发"
+    },
+    {
+      "en": "angular",
+      "cn": "Angular",
+      "category": "前端开发"
+    },
+    {
+      "en": "node.js",
+      "cn": "Node.js",
+      "category": "其他"
+    },
+    {
+      "en": "next.js",
+      "cn": "Next.js",
+      "category": "其他"
+    },
+    {
+      "en": "html",
+      "cn": "HTML",
+      "category": "前端开发"
+    },
+    {
+      "en": "css",
+      "cn": "CSS",
+      "category": "前端开发"
+    },
+    {
+      "en": "webpack",
+      "cn": "Webpack",
+      "category": "其他"
+    },
+    {
+      "en": "tailwind",
+      "cn": "Tailwind CSS",
+      "category": "其他"
+    },
+    {
+      "en": "sql",
+      "cn": "SQL",
+      "category": "数据"
+    },
+    {
+      "en": "spark",
+      "cn": "Spark",
+      "category": "数据"
+    },
+    {
+      "en": "hadoop",
+      "cn": "Hadoop",
+      "category": "数据"
+    },
+    {
+      "en": "pandas",
+      "cn": "Pandas",
+      "category": "数据"
+    },
+    {
+      "en": "numpy",
+      "cn": "NumPy",
+      "category": "其他"
+    },
+    {
+      "en": "scikit-learn",
+      "cn": "Scikit-learn",
+      "category": "其他"
+    },
+    {
+      "en": "statistics",
+      "cn": "统计学",
+      "category": "其他"
+    },
+    {
+      "en": "ab testing",
+      "cn": "A/B测试",
+      "category": "其他"
+    },
+    {
+      "en": "tableau",
+      "cn": "Tableau",
+      "category": "数据"
+    },
+    {
+      "en": "power bi",
+      "cn": "Power BI",
+      "category": "其他"
+    },
+    {
+      "en": "etl",
+      "cn": "ETL数据管道",
+      "category": "其他"
+    },
+    {
+      "en": "airflow",
+      "cn": "Airflow",
+      "category": "其他"
+    },
+    {
+      "en": "aws",
+      "cn": "AWS",
+      "category": "云/DevOps"
+    },
+    {
+      "en": "azure",
+      "cn": "Azure",
+      "category": "云/DevOps"
+    },
+    {
+      "en": "gcp",
+      "cn": "GCP",
+      "category": "云/DevOps"
+    },
+    {
+      "en": "aliyun",
+      "cn": "阿里云",
+      "category": "其他"
+    },
+    {
+      "en": "terraform",
+      "cn": "Terraform",
+      "category": "云/DevOps"
+    },
+    {
+      "en": "ci/cd",
+      "cn": "CI/CD",
+      "category": "云/DevOps"
+    },
+    {
+      "en": "jenkins",
+      "cn": "Jenkins",
+      "category": "其他"
+    },
+    {
+      "en": "agile",
+      "cn": "敏捷开发",
+      "category": "其他"
+    },
+    {
+      "en": "scrum",
+      "cn": "Scrum",
+      "category": "其他"
+    },
+    {
+      "en": "product management",
+      "cn": "产品管理",
+      "category": "其他"
+    },
+    {
+      "en": "product strategy",
+      "cn": "产品策略",
+      "category": "其他"
+    },
+    {
+      "en": "user research",
+      "cn": "用户研究",
+      "category": "其他"
+    },
+    {
+      "en": "figma",
+      "cn": "Figma",
+      "category": "产品"
+    },
+    {
+      "en": "jira",
+      "cn": "JIRA",
+      "category": "产品"
+    },
+    {
+      "en": "confluence",
+      "cn": "Confluence",
+      "category": "其他"
+    },
+    {
+      "en": "git",
+      "cn": "Git",
+      "category": "其他"
+    },
+    {
+      "en": "linux",
+      "cn": "Linux",
+      "category": "其他"
+    },
+    {
+      "en": "shell",
+      "cn": "Shell脚本",
+      "category": "其他"
+    },
+    {
+      "en": "英语",
+      "cn": "英语",
+      "category": "其他"
+    },
+    {
+      "en": "团队管理",
+      "cn": "团队管理",
+      "category": "其他"
+    },
+    {
+      "en": "management",
+      "cn": "Management",
+      "category": "其他"
+    },
+    {
+      "en": "project management",
+      "cn": "Project Management",
+      "category": "其他"
+    },
+    {
+      "en": "leadership",
+      "cn": "Leadership",
+      "category": "其他"
+    },
+    {
+      "en": "microsoft office",
+      "cn": "Microsoft Office",
+      "category": "其他"
+    },
+    {
+      "en": "customer service",
+      "cn": "Customer Service",
+      "category": "其他"
+    },
+    {
+      "en": "marketing",
+      "cn": "Marketing",
+      "category": "其他"
+    },
+    {
+      "en": "strategic planning",
+      "cn": "Strategic Planning",
+      "category": "其他"
+    },
+    {
+      "en": "sales",
+      "cn": "Sales",
+      "category": "其他"
+    },
+    {
+      "en": "strategy",
+      "cn": "Strategy",
+      "category": "其他"
+    },
+    {
+      "en": "business development",
+      "cn": "Business Development",
+      "category": "其他"
+    },
+    {
+      "en": "microsoft excel",
+      "cn": "Microsoft Excel",
+      "category": "其他"
+    },
+    {
+      "en": "social media",
+      "cn": "Social Media",
+      "category": "其他"
+    },
+    {
+      "en": "training",
+      "cn": "Training",
+      "category": "其他"
+    },
+    {
+      "en": "marketing strategy",
+      "cn": "Marketing Strategy",
+      "category": "其他"
+    },
+    {
+      "en": "business strategy",
+      "cn": "Business Strategy",
+      "category": "其他"
+    },
+    {
+      "en": "research",
+      "cn": "Research",
+      "category": "其他"
+    },
+    {
+      "en": "program management",
+      "cn": "Program Management",
+      "category": "其他"
+    },
+    {
+      "en": "process improvement",
+      "cn": "Process Improvement",
+      "category": "其他"
+    },
+    {
+      "en": "software development",
+      "cn": "Software Development",
+      "category": "其他"
+    },
+    {
+      "en": "public speaking",
+      "cn": "Public Speaking",
+      "category": "其他"
+    },
+    {
+      "en": "engineering",
+      "cn": "Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "new business development",
+      "cn": "New Business Development",
+      "category": "其他"
+    },
+    {
+      "en": "integration",
+      "cn": "Integration",
+      "category": "其他"
+    },
+    {
+      "en": "powerpoint",
+      "cn": "Powerpoint",
+      "category": "其他"
+    },
+    {
+      "en": "project planning",
+      "cn": "Project Planning",
+      "category": "其他"
+    },
+    {
+      "en": "business analysis",
+      "cn": "Business Analysis",
+      "category": "其他"
+    },
+    {
+      "en": "analysis",
+      "cn": "Analysis",
+      "category": "其他"
+    },
+    {
+      "en": "change management",
+      "cn": "Change Management",
+      "category": "其他"
+    },
+    {
+      "en": "microsoft word",
+      "cn": "Microsoft Word",
+      "category": "其他"
+    },
+    {
+      "en": "negotiation",
+      "cn": "Negotiation",
+      "category": "其他"
+    },
+    {
+      "en": "manufacturing",
+      "cn": "Manufacturing",
+      "category": "其他"
+    },
+    {
+      "en": "team building",
+      "cn": "Team Building",
+      "category": "其他"
+    },
+    {
+      "en": "account management",
+      "cn": "Account Management",
+      "category": "其他"
+    },
+    {
+      "en": "product development",
+      "cn": "Product Development",
+      "category": "其他"
+    },
+    {
+      "en": "budgets",
+      "cn": "Budgets",
+      "category": "其他"
+    },
+    {
+      "en": "team leadership",
+      "cn": "Team Leadership",
+      "category": "其他"
+    },
+    {
+      "en": "sales management",
+      "cn": "Sales Management",
+      "category": "其他"
+    },
+    {
+      "en": "event planning",
+      "cn": "Event Planning",
+      "category": "其他"
+    },
+    {
+      "en": "agile methodologies",
+      "cn": "Agile Methodologies",
+      "category": "其他"
+    },
+    {
+      "en": "matlab",
+      "cn": "Matlab",
+      "category": "其他"
+    },
+    {
+      "en": "crm",
+      "cn": "Crm",
+      "category": "其他"
+    },
+    {
+      "en": "financial analysis",
+      "cn": "Financial Analysis",
+      "category": "其他"
+    },
+    {
+      "en": "autocad",
+      "cn": "Autocad",
+      "category": "其他"
+    },
+    {
+      "en": "testing",
+      "cn": "Testing",
+      "category": "其他"
+    },
+    {
+      "en": "social media marketing",
+      "cn": "Social Media Marketing",
+      "category": "其他"
+    },
+    {
+      "en": "xml",
+      "cn": "Xml",
+      "category": "其他"
+    },
+    {
+      "en": "public relations",
+      "cn": "Public Relations",
+      "category": "其他"
+    },
+    {
+      "en": "event management",
+      "cn": "Event Management",
+      "category": "其他"
+    },
+    {
+      "en": "marketing communications",
+      "cn": "Marketing Communications",
+      "category": "其他"
+    },
+    {
+      "en": "advertising",
+      "cn": "Advertising",
+      "category": "其他"
+    },
+    {
+      "en": "construction",
+      "cn": "Construction",
+      "category": "其他"
+    },
+    {
+      "en": "microsoft sql server",
+      "cn": "Microsoft Sql Server",
+      "category": "其他"
+    },
+    {
+      "en": "operations management",
+      "cn": "Operations Management",
+      "category": "其他"
+    },
+    {
+      "en": "data analysis",
+      "cn": "Data Analysis",
+      "category": "其他"
+    },
+    {
+      "en": "web services",
+      "cn": "Web Services",
+      "category": "其他"
+    },
+    {
+      "en": "teamwork",
+      "cn": "Teamwork",
+      "category": "其他"
+    },
+    {
+      "en": "troubleshooting",
+      "cn": "Troubleshooting",
+      "category": "其他"
+    },
+    {
+      "en": "contract management",
+      "cn": "Contract Management",
+      "category": "其他"
+    },
+    {
+      "en": "human resources",
+      "cn": "Human Resources",
+      "category": "其他"
+    },
+    {
+      "en": "requirements analysis",
+      "cn": "Requirements Analysis",
+      "category": "其他"
+    },
+    {
+      "en": "business intelligence",
+      "cn": "Business Intelligence",
+      "category": "其他"
+    },
+    {
+      "en": "time management",
+      "cn": "Time Management",
+      "category": "其他"
+    },
+    {
+      "en": "finance",
+      "cn": "Finance",
+      "category": "其他"
+    },
+    {
+      "en": "digital marketing",
+      "cn": "Digital Marketing",
+      "category": "其他"
+    },
+    {
+      "en": "cross-functional team leadership",
+      "cn": "Cross-Functional Team Leadership",
+      "category": "其他"
+    },
+    {
+      "en": "teaching",
+      "cn": "Teaching",
+      "category": "其他"
+    },
+    {
+      "en": "project engineering",
+      "cn": "Project Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "photoshop",
+      "cn": "Photoshop",
+      "category": "其他"
+    },
+    {
+      "en": "software engineering",
+      "cn": "Software Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "jquery",
+      "cn": "Jquery",
+      "category": "其他"
+    },
+    {
+      "en": "sdlc",
+      "cn": "Sdlc",
+      "category": "其他"
+    },
+    {
+      "en": "lean manufacturing",
+      "cn": "Lean Manufacturing",
+      "category": "其他"
+    },
+    {
+      "en": "continuous improvement",
+      "cn": "Continuous Improvement",
+      "category": "其他"
+    },
+    {
+      "en": "php",
+      "cn": "Php",
+      "category": "其他"
+    },
+    {
+      "en": "recruiting",
+      "cn": "Recruiting",
+      "category": "其他"
+    },
+    {
+      "en": "accounting",
+      "cn": "Accounting",
+      "category": "其他"
+    },
+    {
+      "en": "financial modeling",
+      "cn": "Financial Modeling",
+      "category": "其他"
+    },
+    {
+      "en": "online advertising",
+      "cn": "Online Advertising",
+      "category": "其他"
+    },
+    {
+      "en": "networking",
+      "cn": "Networking",
+      "category": "其他"
+    },
+    {
+      "en": "financial reporting",
+      "cn": "Financial Reporting",
+      "category": "其他"
+    },
+    {
+      "en": "telecommunications",
+      "cn": "Telecommunications",
+      "category": "其他"
+    },
+    {
+      "en": "risk management",
+      "cn": "Risk Management",
+      "category": "其他"
+    },
+    {
+      "en": "inventory management",
+      "cn": "Inventory Management",
+      "category": "其他"
+    },
+    {
+      "en": "market research",
+      "cn": "Market Research",
+      "category": "其他"
+    },
+    {
+      "en": "cloud computing",
+      "cn": "Cloud Computing",
+      "category": "其他"
+    },
+    {
+      "en": "algorithms",
+      "cn": "Algorithms",
+      "category": "其他"
+    },
+    {
+      "en": "start-ups",
+      "cn": "Start-Ups",
+      "category": "其他"
+    },
+    {
+      "en": "databases",
+      "cn": "Databases",
+      "category": "其他"
+    },
+    {
+      "en": "programming",
+      "cn": "Programming",
+      "category": "其他"
+    },
+    {
+      "en": "construction management",
+      "cn": "Construction Management",
+      "category": "其他"
+    },
+    {
+      "en": "social networking",
+      "cn": "Social Networking",
+      "category": "其他"
+    },
+    {
+      "en": "sales operations",
+      "cn": "Sales Operations",
+      "category": "其他"
+    },
+    {
+      "en": "forecasting",
+      "cn": "Forecasting",
+      "category": "其他"
+    },
+    {
+      "en": "security",
+      "cn": "Security",
+      "category": "其他"
+    },
+    {
+      "en": "active directory",
+      "cn": "Active Directory",
+      "category": "其他"
+    },
+    {
+      "en": "team management",
+      "cn": "Team Management",
+      "category": "其他"
+    },
+    {
+      "en": "procurement",
+      "cn": "Procurement",
+      "category": "其他"
+    },
+    {
+      "en": "contract negotiation",
+      "cn": "Contract Negotiation",
+      "category": "其他"
+    },
+    {
+      "en": "windows server",
+      "cn": "Windows Server",
+      "category": "其他"
+    },
+    {
+      "en": "simulations",
+      "cn": "Simulations",
+      "category": "其他"
+    },
+    {
+      "en": "unix",
+      "cn": "Unix",
+      "category": "其他"
+    },
+    {
+      "en": "software project management",
+      "cn": "Software Project Management",
+      "category": "其他"
+    },
+    {
+      "en": ".net",
+      "cn": ".Net",
+      "category": "其他"
+    },
+    {
+      "en": "business process",
+      "cn": "Business Process",
+      "category": "其他"
+    },
+    {
+      "en": "data center",
+      "cn": "Data Center",
+      "category": "其他"
+    },
+    {
+      "en": "civil engineering",
+      "cn": "Civil Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "english",
+      "cn": "English",
+      "category": "其他"
+    },
+    {
+      "en": "logistics",
+      "cn": "Logistics",
+      "category": "其他"
+    },
+    {
+      "en": "customer satisfaction",
+      "cn": "Customer Satisfaction",
+      "category": "其他"
+    },
+    {
+      "en": "solution selling",
+      "cn": "Solution Selling",
+      "category": "其他"
+    },
+    {
+      "en": "itil",
+      "cn": "Itil",
+      "category": "其他"
+    },
+    {
+      "en": "hospitality",
+      "cn": "Hospitality",
+      "category": "其他"
+    },
+    {
+      "en": "vendor management",
+      "cn": "Vendor Management",
+      "category": "其他"
+    },
+    {
+      "en": "auditing",
+      "cn": "Auditing",
+      "category": "其他"
+    },
+    {
+      "en": "engineering management",
+      "cn": "Engineering Management",
+      "category": "其他"
+    },
+    {
+      "en": "management consulting",
+      "cn": "Management Consulting",
+      "category": "其他"
+    },
+    {
+      "en": "servers",
+      "cn": "Servers",
+      "category": "其他"
+    },
+    {
+      "en": "financial accounting",
+      "cn": "Financial Accounting",
+      "category": "其他"
+    },
+    {
+      "en": "salesforce.com",
+      "cn": "Salesforce.Com",
+      "category": "其他"
+    },
+    {
+      "en": "outlook",
+      "cn": "Outlook",
+      "category": "其他"
+    },
+    {
+      "en": "corporate finance",
+      "cn": "Corporate Finance",
+      "category": "其他"
+    },
+    {
+      "en": "virtualization",
+      "cn": "Virtualization",
+      "category": "其他"
+    },
+    {
+      "en": "direct sales",
+      "cn": "Direct Sales",
+      "category": "其他"
+    },
+    {
+      "en": "windows",
+      "cn": "Windows",
+      "category": "其他"
+    },
+    {
+      "en": "investments",
+      "cn": "Investments",
+      "category": "其他"
+    },
+    {
+      "en": "coaching",
+      "cn": "Coaching",
+      "category": "其他"
+    },
+    {
+      "en": "employee relations",
+      "cn": "Employee Relations",
+      "category": "其他"
+    },
+    {
+      "en": "b2b",
+      "cn": "B2B",
+      "category": "其他"
+    },
+    {
+      "en": "banking",
+      "cn": "Banking",
+      "category": "其他"
+    },
+    {
+      "en": "disaster recovery",
+      "cn": "Disaster Recovery",
+      "category": "其他"
+    },
+    {
+      "en": "r&d",
+      "cn": "R&D",
+      "category": "其他"
+    },
+    {
+      "en": "business process improvement",
+      "cn": "Business Process Improvement",
+      "category": "其他"
+    },
+    {
+      "en": "six sigma",
+      "cn": "Six Sigma",
+      "category": "其他"
+    },
+    {
+      "en": "retail",
+      "cn": "Retail",
+      "category": "其他"
+    },
+    {
+      "en": "healthcare",
+      "cn": "Healthcare",
+      "category": "其他"
+    },
+    {
+      "en": "data entry",
+      "cn": "Data Entry",
+      "category": "其他"
+    },
+    {
+      "en": "performance management",
+      "cn": "Performance Management",
+      "category": "其他"
+    },
+    {
+      "en": "food & beverage",
+      "cn": "Food & Beverage",
+      "category": "其他"
+    },
+    {
+      "en": "hotels",
+      "cn": "Hotels",
+      "category": "其他"
+    },
+    {
+      "en": "web applications",
+      "cn": "Web Applications",
+      "category": "其他"
+    },
+    {
+      "en": "internal controls",
+      "cn": "Internal Controls",
+      "category": "其他"
+    },
+    {
+      "en": "electronics",
+      "cn": "Electronics",
+      "category": "其他"
+    },
+    {
+      "en": "vmware",
+      "cn": "Vmware",
+      "category": "其他"
+    },
+    {
+      "en": "online marketing",
+      "cn": "Online Marketing",
+      "category": "其他"
+    },
+    {
+      "en": "latex",
+      "cn": "Latex",
+      "category": "其他"
+    },
+    {
+      "en": "sales process",
+      "cn": "Sales Process",
+      "category": "其他"
+    },
+    {
+      "en": "business planning",
+      "cn": "Business Planning",
+      "category": "其他"
+    },
+    {
+      "en": "supply chain management",
+      "cn": "Supply Chain Management",
+      "category": "其他"
+    },
+    {
+      "en": "science",
+      "cn": "Science",
+      "category": "其他"
+    },
+    {
+      "en": "talent management",
+      "cn": "Talent Management",
+      "category": "其他"
+    },
+    {
+      "en": "restaurants",
+      "cn": "Restaurants",
+      "category": "其他"
+    },
+    {
+      "en": "product marketing",
+      "cn": "Product Marketing",
+      "category": "其他"
+    },
+    {
+      "en": "ms project",
+      "cn": "Ms Project",
+      "category": "其他"
+    },
+    {
+      "en": "oracle",
+      "cn": "Oracle",
+      "category": "其他"
+    },
+    {
+      "en": "computer science",
+      "cn": "Computer Science",
+      "category": "其他"
+    },
+    {
+      "en": "commissioning",
+      "cn": "Commissioning",
+      "category": "其他"
+    },
+    {
+      "en": "hospitality management",
+      "cn": "Hospitality Management",
+      "category": "其他"
+    },
+    {
+      "en": "email marketing",
+      "cn": "Email Marketing",
+      "category": "其他"
+    },
+    {
+      "en": "talent acquisition",
+      "cn": "Talent Acquisition",
+      "category": "其他"
+    },
+    {
+      "en": "supply chain",
+      "cn": "Supply Chain",
+      "category": "其他"
+    },
+    {
+      "en": "valuation",
+      "cn": "Valuation",
+      "category": "其他"
+    },
+    {
+      "en": "strategic partnerships",
+      "cn": "Strategic Partnerships",
+      "category": "其他"
+    },
+    {
+      "en": "editing",
+      "cn": "Editing",
+      "category": "其他"
+    },
+    {
+      "en": "portfolio management",
+      "cn": "Portfolio Management",
+      "category": "其他"
+    },
+    {
+      "en": "menu development",
+      "cn": "Menu Development",
+      "category": "其他"
+    },
+    {
+      "en": "sourcing",
+      "cn": "Sourcing",
+      "category": "其他"
+    },
+    {
+      "en": "catering",
+      "cn": "Catering",
+      "category": "其他"
+    },
+    {
+      "en": "account reconciliation",
+      "cn": "Account Reconciliation",
+      "category": "其他"
+    },
+    {
+      "en": "system administration",
+      "cn": "System Administration",
+      "category": "其他"
+    },
+    {
+      "en": "food",
+      "cn": "Food",
+      "category": "其他"
+    },
+    {
+      "en": "interviews",
+      "cn": "Interviews",
+      "category": "其他"
+    },
+    {
+      "en": "lifesciences",
+      "cn": "Lifesciences",
+      "category": "其他"
+    },
+    {
+      "en": "mechanical engineering",
+      "cn": "Mechanical Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "hospitality industry",
+      "cn": "Hospitality Industry",
+      "category": "其他"
+    },
+    {
+      "en": "data mining",
+      "cn": "Data Mining",
+      "category": "其他"
+    },
+    {
+      "en": "entrepreneurship",
+      "cn": "Entrepreneurship",
+      "category": "其他"
+    },
+    {
+      "en": "energy",
+      "cn": "Energy",
+      "category": "其他"
+    },
+    {
+      "en": "quality assurance",
+      "cn": "Quality Assurance",
+      "category": "其他"
+    },
+    {
+      "en": "accounts payable",
+      "cn": "Accounts Payable",
+      "category": "其他"
+    },
+    {
+      "en": "cad",
+      "cn": "Cad",
+      "category": "其他"
+    },
+    {
+      "en": "it strategy",
+      "cn": "It Strategy",
+      "category": "其他"
+    },
+    {
+      "en": "hr consulting",
+      "cn": "Hr Consulting",
+      "category": "其他"
+    },
+    {
+      "en": "it management",
+      "cn": "It Management",
+      "category": "其他"
+    },
+    {
+      "en": "molecular biology",
+      "cn": "Molecular Biology",
+      "category": "其他"
+    },
+    {
+      "en": "biotechnology",
+      "cn": "Biotechnology",
+      "category": "其他"
+    },
+    {
+      "en": "due diligence",
+      "cn": "Due Diligence",
+      "category": "其他"
+    },
+    {
+      "en": "equities",
+      "cn": "Equities",
+      "category": "其他"
+    },
+    {
+      "en": "selling",
+      "cn": "Selling",
+      "category": "其他"
+    },
+    {
+      "en": "banquets",
+      "cn": "Banquets",
+      "category": "其他"
+    },
+    {
+      "en": "employee engagement",
+      "cn": "Employee Engagement",
+      "category": "其他"
+    },
+    {
+      "en": "purchasing",
+      "cn": "Purchasing",
+      "category": "其他"
+    },
+    {
+      "en": "sap",
+      "cn": "Sap",
+      "category": "其他"
+    },
+    {
+      "en": "accounts receivable",
+      "cn": "Accounts Receivable",
+      "category": "其他"
+    },
+    {
+      "en": "embedded systems",
+      "cn": "Embedded Systems",
+      "category": "其他"
+    },
+    {
+      "en": "technical recruiting",
+      "cn": "Technical Recruiting",
+      "category": "其他"
+    },
+    {
+      "en": "restaurant management",
+      "cn": "Restaurant Management",
+      "category": "其他"
+    },
+    {
+      "en": "mergers & acquisitions",
+      "cn": "Mergers & Acquisitions",
+      "category": "其他"
+    },
+    {
+      "en": "materials management",
+      "cn": "Materials Management",
+      "category": "其他"
+    },
+    {
+      "en": "network administration",
+      "cn": "Network Administration",
+      "category": "其他"
+    },
+    {
+      "en": "inspection",
+      "cn": "Inspection",
+      "category": "其他"
+    },
+    {
+      "en": "semiconductors",
+      "cn": "Semiconductors",
+      "category": "其他"
+    },
+    {
+      "en": "marketing management",
+      "cn": "Marketing Management",
+      "category": "其他"
+    },
+    {
+      "en": "network security",
+      "cn": "Network Security",
+      "category": "其他"
+    },
+    {
+      "en": "higher education",
+      "cn": "Higher Education",
+      "category": "其他"
+    },
+    {
+      "en": "personnel management",
+      "cn": "Personnel Management",
+      "category": "其他"
+    },
+    {
+      "en": "biochemistry",
+      "cn": "Biochemistry",
+      "category": "其他"
+    },
+    {
+      "en": "curriculum design",
+      "cn": "Curriculum Design",
+      "category": "其他"
+    },
+    {
+      "en": "project estimation",
+      "cn": "Project Estimation",
+      "category": "其他"
+    },
+    {
+      "en": "firewalls",
+      "cn": "Firewalls",
+      "category": "其他"
+    },
+    {
+      "en": "eclipse",
+      "cn": "Eclipse",
+      "category": "其他"
+    },
+    {
+      "en": "asp.net",
+      "cn": "Asp.Net",
+      "category": "其他"
+    },
+    {
+      "en": "automation",
+      "cn": "Automation",
+      "category": "其他"
+    },
+    {
+      "en": "fine dining",
+      "cn": "Fine Dining",
+      "category": "其他"
+    },
+    {
+      "en": "clinical research",
+      "cn": "Clinical Research",
+      "category": "其他"
+    },
+    {
+      "en": "community outreach",
+      "cn": "Community Outreach",
+      "category": "其他"
+    },
+    {
+      "en": "food service",
+      "cn": "Food Service",
+      "category": "其他"
+    },
+    {
+      "en": "web development",
+      "cn": "Web Development",
+      "category": "其他"
+    },
+    {
+      "en": "facebook",
+      "cn": "Facebook",
+      "category": "其他"
+    },
+    {
+      "en": "solidworks",
+      "cn": "Solidworks",
+      "category": "其他"
+    },
+    {
+      "en": "hospitals",
+      "cn": "Hospitals",
+      "category": "其他"
+    },
+    {
+      "en": "qualitative research",
+      "cn": "Qualitative Research",
+      "category": "其他"
+    },
+    {
+      "en": "erp",
+      "cn": "Erp",
+      "category": "其他"
+    },
+    {
+      "en": "indesign",
+      "cn": "Indesign",
+      "category": "其他"
+    },
+    {
+      "en": "hris",
+      "cn": "Hris",
+      "category": "其他"
+    },
+    {
+      "en": "graphic design",
+      "cn": "Graphic Design",
+      "category": "其他"
+    },
+    {
+      "en": "hr policies",
+      "cn": "Hr Policies",
+      "category": "其他"
+    },
+    {
+      "en": "investment banking",
+      "cn": "Investment Banking",
+      "category": "其他"
+    },
+    {
+      "en": "technical support",
+      "cn": "Technical Support",
+      "category": "其他"
+    },
+    {
+      "en": "process engineering",
+      "cn": "Process Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "credit",
+      "cn": "Credit",
+      "category": "其他"
+    },
+    {
+      "en": "competitive analysis",
+      "cn": "Competitive Analysis",
+      "category": "其他"
+    },
+    {
+      "en": "architecture",
+      "cn": "Architecture",
+      "category": "其他"
+    },
+    {
+      "en": "hotel management",
+      "cn": "Hotel Management",
+      "category": "其他"
+    },
+    {
+      "en": "tcp/ip",
+      "cn": "Tcp/Ip",
+      "category": "其他"
+    },
+    {
+      "en": "product design",
+      "cn": "Product Design",
+      "category": "其他"
+    },
+    {
+      "en": "enterprise architecture",
+      "cn": "Enterprise Architecture",
+      "category": "其他"
+    },
+    {
+      "en": "cisco technologies",
+      "cn": "Cisco Technologies",
+      "category": "其他"
+    },
+    {
+      "en": "artificial intelligence",
+      "cn": "Artificial Intelligence",
+      "category": "其他"
+    },
+    {
+      "en": "general ledger",
+      "cn": "General Ledger",
+      "category": "其他"
+    },
+    {
+      "en": "distributed systems",
+      "cn": "Distributed Systems",
+      "category": "其他"
+    },
+    {
+      "en": "integrated marketing",
+      "cn": "Integrated Marketing",
+      "category": "其他"
+    },
+    {
+      "en": "project control",
+      "cn": "Project Control",
+      "category": "其他"
+    },
+    {
+      "en": "enterprise software",
+      "cn": "Enterprise Software",
+      "category": "其他"
+    },
+    {
+      "en": "access",
+      "cn": "Access",
+      "category": "其他"
+    },
+    {
+      "en": "solution architecture",
+      "cn": "Solution Architecture",
+      "category": "其他"
+    },
+    {
+      "en": "private equity",
+      "cn": "Private Equity",
+      "category": "其他"
+    },
+    {
+      "en": "risk assessment",
+      "cn": "Risk Assessment",
+      "category": "其他"
+    },
+    {
+      "en": "curriculum development",
+      "cn": "Curriculum Development",
+      "category": "其他"
+    },
+    {
+      "en": "key account management",
+      "cn": "Key Account Management",
+      "category": "其他"
+    },
+    {
+      "en": "it service management",
+      "cn": "It Service Management",
+      "category": "其他"
+    },
+    {
+      "en": "cooking",
+      "cn": "Cooking",
+      "category": "其他"
+    },
+    {
+      "en": "subcontracting",
+      "cn": "Subcontracting",
+      "category": "其他"
+    },
+    {
+      "en": "electrical engineering",
+      "cn": "Electrical Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "concrete",
+      "cn": "Concrete",
+      "category": "其他"
+    },
+    {
+      "en": "illustrator",
+      "cn": "Illustrator",
+      "category": "其他"
+    },
+    {
+      "en": "requirements gathering",
+      "cn": "Requirements Gathering",
+      "category": "其他"
+    },
+    {
+      "en": "nonprofits",
+      "cn": "Nonprofits",
+      "category": "其他"
+    },
+    {
+      "en": "creative direction",
+      "cn": "Creative Direction",
+      "category": "其他"
+    },
+    {
+      "en": "digital strategy",
+      "cn": "Digital Strategy",
+      "category": "其他"
+    },
+    {
+      "en": "software documentation",
+      "cn": "Software Documentation",
+      "category": "其他"
+    },
+    {
+      "en": "visio",
+      "cn": "Visio",
+      "category": "其他"
+    },
+    {
+      "en": "organizational development",
+      "cn": "Organizational Development",
+      "category": "其他"
+    },
+    {
+      "en": "fundraising",
+      "cn": "Fundraising",
+      "category": "其他"
+    },
+    {
+      "en": "value engineering",
+      "cn": "Value Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "sketchup",
+      "cn": "Sketchup",
+      "category": "其他"
+    },
+    {
+      "en": "root cause analysis",
+      "cn": "Root Cause Analysis",
+      "category": "其他"
+    },
+    {
+      "en": "fmea",
+      "cn": "Fmea",
+      "category": "其他"
+    },
+    {
+      "en": "e-commerce",
+      "cn": "E-Commerce",
+      "category": "其他"
+    },
+    {
+      "en": "web design",
+      "cn": "Web Design",
+      "category": "其他"
+    },
+    {
+      "en": "sustainable design",
+      "cn": "Sustainable Design",
+      "category": "其他"
+    },
+    {
+      "en": "cost control",
+      "cn": "Cost Control",
+      "category": "其他"
+    },
+    {
+      "en": "capital markets",
+      "cn": "Capital Markets",
+      "category": "其他"
+    },
+    {
+      "en": "road",
+      "cn": "Road",
+      "category": "其他"
+    },
+    {
+      "en": "loans",
+      "cn": "Loans",
+      "category": "其他"
+    },
+    {
+      "en": "sharepoint",
+      "cn": "Sharepoint",
+      "category": "其他"
+    },
+    {
+      "en": "digital media",
+      "cn": "Digital Media",
+      "category": "其他"
+    },
+    {
+      "en": "highways",
+      "cn": "Highways",
+      "category": "其他"
+    },
+    {
+      "en": "revit",
+      "cn": "Revit",
+      "category": "其他"
+    },
+    {
+      "en": "design for manufacturing",
+      "cn": "Design For Manufacturing",
+      "category": "其他"
+    },
+    {
+      "en": "adobe creative suite",
+      "cn": "Adobe Creative Suite",
+      "category": "其他"
+    },
+    {
+      "en": "managerial finance",
+      "cn": "Managerial Finance",
+      "category": "其他"
+    },
+    {
+      "en": "soa",
+      "cn": "Soa",
+      "category": "其他"
+    },
+    {
+      "en": "payroll",
+      "cn": "Payroll",
+      "category": "其他"
+    },
+    {
+      "en": "transportation",
+      "cn": "Transportation",
+      "category": "其他"
+    },
+    {
+      "en": "geotechnical engineering",
+      "cn": "Geotechnical Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "culinary skills",
+      "cn": "Culinary Skills",
+      "category": "其他"
+    },
+    {
+      "en": "internal audit",
+      "cn": "Internal Audit",
+      "category": "其他"
+    },
+    {
+      "en": "staff development",
+      "cn": "Staff Development",
+      "category": "其他"
+    },
+    {
+      "en": "cell culture",
+      "cn": "Cell Culture",
+      "category": "其他"
+    },
+    {
+      "en": "ajax",
+      "cn": "Ajax",
+      "category": "其他"
+    },
+    {
+      "en": "merchandising",
+      "cn": "Merchandising",
+      "category": "其他"
+    },
+    {
+      "en": "copywriting",
+      "cn": "Copywriting",
+      "category": "其他"
+    },
+    {
+      "en": "emr",
+      "cn": "Emr",
+      "category": "其他"
+    },
+    {
+      "en": "executive search",
+      "cn": "Executive Search",
+      "category": "其他"
+    },
+    {
+      "en": "user experience",
+      "cn": "User Experience",
+      "category": "其他"
+    },
+    {
+      "en": "pharmaceutical industry",
+      "cn": "Pharmaceutical Industry",
+      "category": "其他"
+    },
+    {
+      "en": "art direction",
+      "cn": "Art Direction",
+      "category": "其他"
+    },
+    {
+      "en": "gmp",
+      "cn": "Gmp",
+      "category": "其他"
+    },
+    {
+      "en": "mathematical modeling",
+      "cn": "Mathematical Modeling",
+      "category": "其他"
+    },
+    {
+      "en": "pediatrics",
+      "cn": "Pediatrics",
+      "category": "其他"
+    },
+    {
+      "en": "fashion",
+      "cn": "Fashion",
+      "category": "其他"
+    },
+    {
+      "en": "derivatives",
+      "cn": "Derivatives",
+      "category": "其他"
+    },
+    {
+      "en": "interior design",
+      "cn": "Interior Design",
+      "category": "其他"
+    },
+    {
+      "en": "classroom",
+      "cn": "Classroom",
+      "category": "其他"
+    },
+    {
+      "en": "spc",
+      "cn": "Spc",
+      "category": "其他"
+    },
+    {
+      "en": "cost management",
+      "cn": "Cost Management",
+      "category": "其他"
+    },
+    {
+      "en": "treatment",
+      "cn": "Treatment",
+      "category": "其他"
+    },
+    {
+      "en": "tax",
+      "cn": "Tax",
+      "category": "其他"
+    },
+    {
+      "en": "test planning",
+      "cn": "Test Planning",
+      "category": "其他"
+    },
+    {
+      "en": "bloomberg",
+      "cn": "Bloomberg",
+      "category": "其他"
+    },
+    {
+      "en": "contract recruitment",
+      "cn": "Contract Recruitment",
+      "category": "其他"
+    },
+    {
+      "en": "design research",
+      "cn": "Design Research",
+      "category": "其他"
+    },
+    {
+      "en": "interaction design",
+      "cn": "Interaction Design",
+      "category": "其他"
+    },
+    {
+      "en": "cold calling",
+      "cn": "Cold Calling",
+      "category": "其他"
+    },
+    {
+      "en": "commercial management",
+      "cn": "Commercial Management",
+      "category": "其他"
+    },
+    {
+      "en": "logo design",
+      "cn": "Logo Design",
+      "category": "其他"
+    },
+    {
+      "en": "water",
+      "cn": "Water",
+      "category": "其他"
+    },
+    {
+      "en": "film",
+      "cn": "Film",
+      "category": "其他"
+    },
+    {
+      "en": "gaap",
+      "cn": "Gaap",
+      "category": "其他"
+    },
+    {
+      "en": "subversion",
+      "cn": "Subversion",
+      "category": "其他"
+    },
+    {
+      "en": "healthcare management",
+      "cn": "Healthcare Management",
+      "category": "其他"
+    },
+    {
+      "en": "regression testing",
+      "cn": "Regression Testing",
+      "category": "其他"
+    },
+    {
+      "en": "pre-sales",
+      "cn": "Pre-Sales",
+      "category": "其他"
+    },
+    {
+      "en": "bridge",
+      "cn": "Bridge",
+      "category": "其他"
+    },
+    {
+      "en": "strategic financial planning",
+      "cn": "Strategic Financial Planning",
+      "category": "其他"
+    },
+    {
+      "en": "cpr certified",
+      "cn": "Cpr Certified",
+      "category": "其他"
+    },
+    {
+      "en": "mobile devices",
+      "cn": "Mobile Devices",
+      "category": "其他"
+    },
+    {
+      "en": "lead generation",
+      "cn": "Lead Generation",
+      "category": "其他"
+    },
+    {
+      "en": "cuisine",
+      "cn": "Cuisine",
+      "category": "其他"
+    },
+    {
+      "en": "recipes",
+      "cn": "Recipes",
+      "category": "其他"
+    },
+    {
+      "en": "quality system",
+      "cn": "Quality System",
+      "category": "其他"
+    },
+    {
+      "en": "systems engineering",
+      "cn": "Systems Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "user interface design",
+      "cn": "User Interface Design",
+      "category": "其他"
+    },
+    {
+      "en": "test automation",
+      "cn": "Test Automation",
+      "category": "其他"
+    },
+    {
+      "en": "onboarding",
+      "cn": "Onboarding",
+      "category": "其他"
+    },
+    {
+      "en": "microsoft exchange",
+      "cn": "Microsoft Exchange",
+      "category": "其他"
+    },
+    {
+      "en": "concept development",
+      "cn": "Concept Development",
+      "category": "其他"
+    },
+    {
+      "en": "architectural design",
+      "cn": "Architectural Design",
+      "category": "其他"
+    },
+    {
+      "en": "medicine",
+      "cn": "Medicine",
+      "category": "其他"
+    },
+    {
+      "en": "vpn",
+      "cn": "Vpn",
+      "category": "其他"
+    },
+    {
+      "en": "java enterprise edition",
+      "cn": "Java Enterprise Edition",
+      "category": "其他"
+    },
+    {
+      "en": "typography",
+      "cn": "Typography",
+      "category": "其他"
+    },
+    {
+      "en": "supply management",
+      "cn": "Supply Management",
+      "category": "其他"
+    },
+    {
+      "en": "refurbishing",
+      "cn": "Refurbishing",
+      "category": "其他"
+    },
+    {
+      "en": "policy",
+      "cn": "Policy",
+      "category": "其他"
+    },
+    {
+      "en": "dns",
+      "cn": "Dns",
+      "category": "其他"
+    },
+    {
+      "en": "quantity surveying",
+      "cn": "Quantity Surveying",
+      "category": "其他"
+    },
+    {
+      "en": "petroleum",
+      "cn": "Petroleum",
+      "category": "其他"
+    },
+    {
+      "en": "analytics",
+      "cn": "Analytics",
+      "category": "其他"
+    },
+    {
+      "en": "drainage",
+      "cn": "Drainage",
+      "category": "其他"
+    },
+    {
+      "en": "graphics",
+      "cn": "Graphics",
+      "category": "其他"
+    },
+    {
+      "en": "financial risk",
+      "cn": "Financial Risk",
+      "category": "其他"
+    },
+    {
+      "en": "illustration",
+      "cn": "Illustration",
+      "category": "其他"
+    },
+    {
+      "en": "cost planning",
+      "cn": "Cost Planning",
+      "category": "其他"
+    },
+    {
+      "en": "financial statements",
+      "cn": "Financial Statements",
+      "category": "其他"
+    },
+    {
+      "en": "construction safety",
+      "cn": "Construction Safety",
+      "category": "其他"
+    },
+    {
+      "en": "submittals",
+      "cn": "Submittals",
+      "category": "其他"
+    },
+    {
+      "en": "sarbanes-oxley act",
+      "cn": "Sarbanes-Oxley Act",
+      "category": "其他"
+    },
+    {
+      "en": "photography",
+      "cn": "Photography",
+      "category": "其他"
+    },
+    {
+      "en": "saas",
+      "cn": "Saas",
+      "category": "其他"
+    },
+    {
+      "en": "software quality assurance",
+      "cn": "Software Quality Assurance",
+      "category": "其他"
+    },
+    {
+      "en": "employee benefits",
+      "cn": "Employee Benefits",
+      "category": "其他"
+    },
+    {
+      "en": "fixed income",
+      "cn": "Fixed Income",
+      "category": "其他"
+    },
+    {
+      "en": "cost engineering",
+      "cn": "Cost Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "instrumentation",
+      "cn": "Instrumentation",
+      "category": "其他"
+    },
+    {
+      "en": "petrochemical",
+      "cn": "Petrochemical",
+      "category": "其他"
+    },
+    {
+      "en": "program development",
+      "cn": "Program Development",
+      "category": "其他"
+    },
+    {
+      "en": "switches",
+      "cn": "Switches",
+      "category": "其他"
+    },
+    {
+      "en": "corporate communications",
+      "cn": "Corporate Communications",
+      "category": "其他"
+    },
+    {
+      "en": "lecturing",
+      "cn": "Lecturing",
+      "category": "其他"
+    },
+    {
+      "en": "food safety",
+      "cn": "Food Safety",
+      "category": "其他"
+    },
+    {
+      "en": "pre-opening",
+      "cn": "Pre-Opening",
+      "category": "其他"
+    },
+    {
+      "en": "manual testing",
+      "cn": "Manual Testing",
+      "category": "其他"
+    },
+    {
+      "en": "leadership development",
+      "cn": "Leadership Development",
+      "category": "其他"
+    },
+    {
+      "en": "lesson planning",
+      "cn": "Lesson Planning",
+      "category": "其他"
+    },
+    {
+      "en": "healthcare information technology",
+      "cn": "Healthcare Information Technology",
+      "category": "其他"
+    },
+    {
+      "en": "blogging",
+      "cn": "Blogging",
+      "category": "其他"
+    },
+    {
+      "en": "credit analysis",
+      "cn": "Credit Analysis",
+      "category": "其他"
+    },
+    {
+      "en": "educational leadership",
+      "cn": "Educational Leadership",
+      "category": "其他"
+    },
+    {
+      "en": "strategic sourcing",
+      "cn": "Strategic Sourcing",
+      "category": "其他"
+    },
+    {
+      "en": "classroom management",
+      "cn": "Classroom Management",
+      "category": "其他"
+    },
+    {
+      "en": "abap",
+      "cn": "Abap",
+      "category": "其他"
+    },
+    {
+      "en": "sap erp",
+      "cn": "Sap Erp",
+      "category": "其他"
+    },
+    {
+      "en": "sap implementation",
+      "cn": "Sap Implementation",
+      "category": "其他"
+    },
+    {
+      "en": "sap r/3",
+      "cn": "Sap R/3",
+      "category": "其他"
+    },
+    {
+      "en": "test cases",
+      "cn": "Test Cases",
+      "category": "其他"
+    },
+    {
+      "en": "information security",
+      "cn": "Information Security",
+      "category": "其他"
+    },
+    {
+      "en": "fda",
+      "cn": "Fda",
+      "category": "其他"
+    },
+    {
+      "en": "cost reporting",
+      "cn": "Cost Reporting",
+      "category": "其他"
+    },
+    {
+      "en": "oil/gas",
+      "cn": "Oil/Gas",
+      "category": "其他"
+    },
+    {
+      "en": "epc",
+      "cn": "Epc",
+      "category": "其他"
+    },
+    {
+      "en": "tender preparation",
+      "cn": "Tender Preparation",
+      "category": "其他"
+    },
+    {
+      "en": "warehousing",
+      "cn": "Warehousing",
+      "category": "其他"
+    },
+    {
+      "en": "ecc",
+      "cn": "Ecc",
+      "category": "其他"
+    },
+    {
+      "en": "idoc",
+      "cn": "Idoc",
+      "category": "其他"
+    },
+    {
+      "en": "sap bw",
+      "cn": "Sap Bw",
+      "category": "其他"
+    },
+    {
+      "en": "sap fi",
+      "cn": "Sap Fi",
+      "category": "其他"
+    },
+    {
+      "en": "sap mm",
+      "cn": "Sap Mm",
+      "category": "其他"
+    },
+    {
+      "en": "educational technology",
+      "cn": "Educational Technology",
+      "category": "其他"
+    },
+    {
+      "en": "patient education",
+      "cn": "Patient Education",
+      "category": "其他"
+    },
+    {
+      "en": "information security management",
+      "cn": "Information Security Management",
+      "category": "其他"
+    },
+    {
+      "en": "succession planning",
+      "cn": "Succession Planning",
+      "category": "其他"
+    },
+    {
+      "en": "finite element analysis",
+      "cn": "Finite Element Analysis",
+      "category": "其他"
+    },
+    {
+      "en": "pro engineer",
+      "cn": "Pro Engineer",
+      "category": "其他"
+    },
+    {
+      "en": "employer branding",
+      "cn": "Employer Branding",
+      "category": "其他"
+    },
+    {
+      "en": "software design",
+      "cn": "Software Design",
+      "category": "其他"
+    },
+    {
+      "en": "brand management",
+      "cn": "Brand Management",
+      "category": "其他"
+    },
+    {
+      "en": "structural engineering",
+      "cn": "Structural Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "computer security",
+      "cn": "Computer Security",
+      "category": "其他"
+    },
+    {
+      "en": "sketching",
+      "cn": "Sketching",
+      "category": "其他"
+    },
+    {
+      "en": "inpatient",
+      "cn": "Inpatient",
+      "category": "其他"
+    },
+    {
+      "en": "recruitment advertising",
+      "cn": "Recruitment Advertising",
+      "category": "其他"
+    },
+    {
+      "en": "tutoring",
+      "cn": "Tutoring",
+      "category": "其他"
+    },
+    {
+      "en": "gas",
+      "cn": "Gas",
+      "category": "其他"
+    },
+    {
+      "en": "preventive maintenance",
+      "cn": "Preventive Maintenance",
+      "category": "其他"
+    },
+    {
+      "en": "screening",
+      "cn": "Screening",
+      "category": "其他"
+    },
+    {
+      "en": "asset management",
+      "cn": "Asset Management",
+      "category": "其他"
+    },
+    {
+      "en": "corporate law",
+      "cn": "Corporate Law",
+      "category": "其他"
+    },
+    {
+      "en": "insurance",
+      "cn": "Insurance",
+      "category": "其他"
+    },
+    {
+      "en": "acute care",
+      "cn": "Acute Care",
+      "category": "其他"
+    },
+    {
+      "en": "cissp",
+      "cn": "Cissp",
+      "category": "其他"
+    },
+    {
+      "en": "penetration testing",
+      "cn": "Penetration Testing",
+      "category": "其他"
+    },
+    {
+      "en": "vulnerability assessment",
+      "cn": "Vulnerability Assessment",
+      "category": "其他"
+    },
+    {
+      "en": "patient safety",
+      "cn": "Patient Safety",
+      "category": "其他"
+    },
+    {
+      "en": "benefits negotiation",
+      "cn": "Benefits Negotiation",
+      "category": "其他"
+    },
+    {
+      "en": "rehabilitation",
+      "cn": "Rehabilitation",
+      "category": "其他"
+    },
+    {
+      "en": "urban design",
+      "cn": "Urban Design",
+      "category": "其他"
+    },
+    {
+      "en": "wan",
+      "cn": "Wan",
+      "category": "其他"
+    },
+    {
+      "en": "e-learning",
+      "cn": "E-Learning",
+      "category": "其他"
+    },
+    {
+      "en": "routers",
+      "cn": "Routers",
+      "category": "其他"
+    },
+    {
+      "en": "hibernate",
+      "cn": "Hibernate",
+      "category": "其他"
+    },
+    {
+      "en": "university teaching",
+      "cn": "University Teaching",
+      "category": "其他"
+    },
+    {
+      "en": "network engineering",
+      "cn": "Network Engineering",
+      "category": "其他"
+    },
+    {
+      "en": "chemistry",
+      "cn": "Chemistry",
+      "category": "其他"
+    },
+    {
+      "en": "recruitments",
+      "cn": "Recruitments",
+      "category": "其他"
+    },
+    {
+      "en": "mental health",
+      "cn": "Mental Health",
+      "category": "其他"
+    },
+    {
+      "en": "signal processing",
+      "cn": "Signal Processing",
+      "category": "其他"
+    },
+    {
+      "en": "data migration",
+      "cn": "Data Migration",
+      "category": "其他"
+    },
+    {
+      "en": "logistics management",
+      "cn": "Logistics Management",
+      "category": "其他"
+    },
+    {
+      "en": "supervisory skills",
+      "cn": "Supervisory Skills",
+      "category": "其他"
+    },
+    {
+      "en": "screening resumes",
+      "cn": "Screening Resumes",
+      "category": "其他"
+    },
+    {
+      "en": "ansys",
+      "cn": "Ansys",
+      "category": "其他"
+    },
+    {
+      "en": "teacher training",
+      "cn": "Teacher Training",
+      "category": "其他"
+    },
+    {
+      "en": "routing",
+      "cn": "Routing",
+      "category": "其他"
+    },
+    {
+      "en": "onshore",
+      "cn": "Onshore",
+      "category": "其他"
+    },
+    {
+      "en": "architectural drawings",
+      "cn": "Architectural Drawings",
+      "category": "其他"
+    },
+    {
+      "en": "sop",
+      "cn": "Sop",
+      "category": "其他"
+    },
+    {
+      "en": "validation",
+      "cn": "Validation",
+      "category": "其他"
+    },
+    {
+      "en": "press releases",
+      "cn": "Press Releases",
+      "category": "其他"
+    },
+    {
+      "en": "computer hardware",
+      "cn": "Computer Hardware",
+      "category": "其他"
+    },
+    {
+      "en": "hvac",
+      "cn": "Hvac",
+      "category": "其他"
+    },
+    {
+      "en": "us gaap",
+      "cn": "Us Gaap",
+      "category": "其他"
+    },
+    {
+      "en": "commercial banking",
+      "cn": "Commercial Banking",
+      "category": "其他"
+    },
+    {
+      "en": "medical devices",
+      "cn": "Medical Devices",
+      "category": "其他"
+    },
+    {
+      "en": "network design",
+      "cn": "Network Design",
+      "category": "其他"
+    },
+    {
+      "en": "maintenance & repair",
+      "cn": "Maintenance & Repair",
+      "category": "其他"
+    },
+    {
+      "en": "bls",
+      "cn": "Bls",
+      "category": "其他"
+    },
+    {
+      "en": "international sales",
+      "cn": "International Sales",
+      "category": "其他"
+    },
+    {
+      "en": "pcr",
+      "cn": "Pcr",
+      "category": "其他"
+    },
+    {
+      "en": "front office",
+      "cn": "Front Office",
+      "category": "其他"
+    },
+    {
+      "en": "database design",
+      "cn": "Database Design",
+      "category": "其他"
+    },
+    {
+      "en": "permanent placement",
+      "cn": "Permanent Placement",
+      "category": "其他"
+    },
+    {
+      "en": "user acceptance testing",
+      "cn": "User Acceptance Testing",
+      "category": "其他"
+    },
+    {
+      "en": "operating systems",
+      "cn": "Operating Systems",
+      "category": "其他"
+    },
+    {
+      "en": "media relations",
+      "cn": "Media Relations",
+      "category": "其他"
+    },
+    {
+      "en": "html 5",
+      "cn": "Html 5",
+      "category": "其他"
+    },
+    {
+      "en": "retail banking",
+      "cn": "Retail Banking",
+      "category": "其他"
+    },
+    {
+      "en": "jsp",
+      "cn": "Jsp",
+      "category": "其他"
+    },
+    {
+      "en": "autocad architecture",
+      "cn": "Autocad Architecture",
+      "category": "其他"
+    },
+    {
+      "en": "google analytics",
+      "cn": "Google Analytics",
+      "category": "其他"
+    },
+    {
+      "en": "visual merchandising",
+      "cn": "Visual Merchandising",
+      "category": "其他"
+    },
+    {
+      "en": "brand development",
+      "cn": "Brand Development",
+      "category": "其他"
+    },
+    {
+      "en": "financial services",
+      "cn": "Financial Services",
+      "category": "其他"
+    },
+    {
+      "en": "mixed-use",
+      "cn": "Mixed-Use",
+      "category": "其他"
+    },
+    {
+      "en": "design of experiments",
+      "cn": "Design Of Experiments",
+      "category": "其他"
+    },
+    {
+      "en": "capa",
+      "cn": "Capa",
+      "category": "其他"
+    },
+    {
+      "en": "nursing",
+      "cn": "Nursing",
+      "category": "其他"
+    },
+    {
+      "en": "system testing",
+      "cn": "System Testing",
+      "category": "其他"
+    },
+    {
+      "en": "litigation",
+      "cn": "Litigation",
+      "category": "其他"
+    },
+    {
+      "en": "corporate governance",
+      "cn": "Corporate Governance",
+      "category": "其他"
+    },
+    {
+      "en": "video",
+      "cn": "Video",
+      "category": "其他"
+    }
+  ]
+}

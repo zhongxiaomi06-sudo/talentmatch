@@ -7,17 +7,18 @@ import Dashboard from './pages/Dashboard';
 import Candidates from './pages/Candidates';
 import Jobs from './pages/Jobs';
 import Match from './pages/Match';
-import Search from './pages/Search';
+import Messages from './pages/Messages';
 import Batch from './pages/Batch';
 import Stats from './pages/Stats';
 import { api } from './api';
+import { initTracking } from './hooks/useTracking';
 
 const pages = {
   dashboard: Dashboard,
   candidates: Candidates,
   jobs: Jobs,
   match: Match,
-  search: Search,
+  messages: Messages,
   batch: Batch,
   stats: Stats,
 };
@@ -39,7 +40,10 @@ export default function App() {
       setUser(savedUser);
       message.success(`欢迎回来，${savedUser.display_name || savedUser.username}`);
     }
+    // 初始化隐式反馈追踪
+    initTracking();
     setLoading(false);
+    return () => {};
   }, []);
 
   const handleLoginSuccess = (userData) => {

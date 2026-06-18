@@ -44,7 +44,6 @@ async function getHealth() {
   return res.json();
 }
 
-// ── 认证 ──
 let _authToken = localStorage.getItem('talentmatch_auth_token') || '';
 
 function setAuthToken(token) {
@@ -56,29 +55,19 @@ function getAuthToken() {
   return _authToken || localStorage.getItem('talentmatch_auth_token') || '';
 }
 
-async function authRequest(path, options = {}) {
-  const headers = { 'Content-Type': 'application/json', ...options.headers };
-  const token = getAuthToken();
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  return request(path, { ...options, headers });
-}
-
 export const api = {
   getHealth,
   setAuthToken,
   getAuthToken: () => getAuthToken(),
 
+  // 通用请求（给需要自定义路径的页面使用）
+  request: (path, options) => request(path, options),
+
   // ── 认证 ──
   login: (username, password) =>
-    request('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
-    }),
+    request('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
   register: (username, password, display_name = '', role = '猎头顾问') =>
-    request('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({ username, password, display_name, role }),
-    }),
+    request('/auth/register', { method: 'POST', body: JSON.stringify({ username, password, display_name, role }) }),
   getProfile: () => request('/auth/me'),
 
   // ── 候选人 ──
@@ -86,34 +75,27 @@ export const api = {
     request(query ? `/candidates/search/${encodeURIComponent(query)}` : '/candidates'),
   getCandidate: (id) => request(`/candidates/${id}`),
   deleteCandidate: (id) => request(`/candidates/${id}`, { method: 'DELETE' }),
+  getCandidateStats: () => request('/candidates/stats'),
 
   // ── 职位 ──
   getJobs: (status) => request(`/jobs?status=${status || 'active'}`),
   createJob: (data) => request('/jobs', { method: 'POST', body: JSON.stringify(data) }),
   getJob: (id) => request(`/jobs/${id}`),
   getJobMatches: (id) => request(`/jobs/${id}/matches`),
+  getJobStats: () => request('/jobs/stats'),
 
   // ── 匹配 ──
   fastMatch: (jdText, limit = 20) =>
-    request('/fast-match', {
-      method: 'POST',
-      body: JSON.stringify({ jd_text: jdText, limit }),
-    }),
+    request('/fast-match', { method: 'POST', body: JSON.stringify({ jd_text: jdText, limit }) }),
   compareCandidates: (candidateIds, jdText) =>
-    request('/compare', {
-      method: 'POST',
-      body: JSON.stringify({ candidate_ids: candidateIds, jd_text: jdText }),
-    }),
+    request('/compare', { method: 'POST', body: JSON.stringify({ candidate_ids: candidateIds, jd_text: jdText }) }),
   explainMatch: (candidateId, jdText) =>
     request(`/explain/${candidateId}?jd_text=${encodeURIComponent(jdText)}`),
-  getMatchHistory: (limit = 20) =>
-    request(`/history?limit=${limit}`),
+  getMatchHistory: (limit = 20) => request(`/history?limit=${limit}`),
   getMatchRules: () => request('/match-rules'),
 
   // ── 统计 ──
   getStats: () => request('/stats'),
-  getCandidateStats: () => request("/candidates/stats"),
-  getJobStats: () => request("/jobs/stats"),
   getTrackingStats: () => request('/tracking/stats'),
 
   // ── 批量上传 ──

@@ -12,15 +12,19 @@ import { api } from '../api';
 const { Text } = Typography;
 const { Dragger } = Upload;
 
-export default function Batch() {
+export default function Batch({ navigate }) {
   const [type, setType] = useState('resume');
   const [files, setFiles] = useState([]);
   const [processing, setProcessing] = useState(false);
+  const [autoImport, setAutoImport] = useState(true);
+  const [imported, setImported] = useState(0);
 
   const handleFiles = async (fileList) => {
     setFiles([]);
+    setImported(0);
     setProcessing(true);
     const results = [];
+    let importCount = 0;
 
     for (const file of fileList) {
       const item = { name: file.name, status: 'processing' };
@@ -28,8 +32,21 @@ export default function Batch() {
       setFiles([...results]);
 
       try {
-        await api.uploadFile(file);
+        const res = await api.uploadFile(file);
         item.status = 'success';
+        item.preview = res?.text_preview || '';
+
+        if (autoImport && res?.status === 'ok') {
+          try {
+            const body = type === 'resume'
+              ? { name: file.name.replace(/\.[^.]+$/, ''), source_file: file.name, raw_text: res.text_preview || '', source: 'batch_upload' }
+              : { title: file.name.replace(/\.[^.]+$/, ''), source_url: file.name, description: res.text_preview || '' };
+            const ep = type === 'resume' ? '/candidates' : '/jobs';
+            await api.request(ep, { method: 'POST', body: JSON.stringify(body) });
+            importCount++;
+            setImported(importCount);
+          } catch (e) { /*入库失败不影响文件处理*/ }
+        }
       } catch (e) {
         item.status = 'error';
       }
@@ -39,9 +56,9 @@ export default function Batch() {
     setProcessing(false);
     const successCount = results.filter(r => r.status === 'success').length;
     if (successCount === results.length) {
-      message.success(`全部 ${fileList.length} 份文件处理成功`);
+      message.success(`全部 ${fileList.length} 份文件处理成功，${importCount} 份已入库`);
     } else {
-      message.warning(`${successCount}/${results.length} 份处理成功`);
+      message.warning(`${successCount}/${results.length} 份处理成功，${importCount} 份已入库`);
     }
   };
 
@@ -115,10 +132,17 @@ export default function Batch() {
           </Card>
         </Col>
 
-        {/* Processing status panel */}
         <Col xs={24} md={10}>
           <Card
             title={<Text strong>处理状态</Text>}
+            extra={
+              <Space size={4}>
+                <Text style={{ fontSize: 10, color: '#8c8c8c' }}>自动入库</Text>
+                <input type="checkbox" checked={autoImport}
+                  onChange={e => setAutoImport(e.target.checked)}
+                  style={{ cursor: 'pointer' }} />
+              </Space>
+            }
             style={{ borderRadius: 8, height: '100%' }}
           >
             {files.length === 0 ? (
@@ -129,6 +153,11 @@ export default function Batch() {
               }}>
                 <FileAddOutlined style={{ fontSize: 36, marginBottom: 8 }} />
                 <Text type="secondary">暂无文件上传</Text>
+                <div style={{ marginTop: 16 }}>
+                  <Button size="small" type="primary" ghost onClick={() => navigate && navigate('dashboard')}>
+                    返回仪表盘
+                  </Button>
+                </div>
               </div>
             ) : (
               <Space direction="vertical" style={{ width: '100%' }} size={12}>
@@ -145,6 +174,20 @@ export default function Batch() {
                     size="small"
                     strokeColor="#1677ff"
                   />
+                  {imported > 0 && (
+                    <div style={{ marginTop: 8 }}>
+                      <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                        <Text style={{ fontSize: 11, color: '#52c41a' }}>📥 已入库</Text>
+                        <Text strong style={{ fontSize: 12, color: '#52c41a' }}>{imported} 份</Text>
+                      </Space>
+                    </div>
+                  )}
+                  {imported > 0 && (
+                    <Button size="small" type="link" style={{ padding: 0, fontSize: 11 }}
+                      onClick={() => navigate && navigate(type === 'resume' ? 'candidates' : 'jobs')}>
+                      查看 {type === 'resume' ? '人才库' : '职位库'} →
+                    </Button>
+                  )}
                 </div>
 
                 <List

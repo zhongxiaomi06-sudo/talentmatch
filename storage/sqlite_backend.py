@@ -327,16 +327,16 @@ class SqliteBackend(StorageBackend):
         conn.close()
         return self._row_to_dict(row) if row else None
 
-    def list_jobs(self, status: str = "active", limit: int = 50) -> List[dict]:
+    def list_jobs(self, status: str = "active", limit: int = 50, offset: int = 0) -> List[dict]:
         conn = self._get_conn()
         if status == "all":
             rows = conn.execute(
-                "SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?", (limit,)
+                "SELECT * FROM jobs ORDER BY created_at DESC LIMIT ? OFFSET ?", (limit, offset)
             ).fetchall()
         else:
             rows = conn.execute(
-                "SELECT * FROM jobs WHERE status=? ORDER BY created_at DESC LIMIT ?",
-                (status, limit)
+                "SELECT * FROM jobs WHERE status=? ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                (status, limit, offset)
             ).fetchall()
         conn.close()
         return [self._row_to_dict(r) for r in rows]
@@ -509,6 +509,74 @@ class SqliteBackend(StorageBackend):
         conn.commit()
         conn.close()
         return tid
+
+
+    def aggregate_implicit_signals(self) -> dict:
+        """Aggregate tracking events into implicit signals on candidate records.
+        
+        Runs every 5 minutes to:
+        1. Count track_views per candidate → update candidates._tracking
+        2. Update implicit_score on candidates table
+        3. Return stats about what was updated
+        """
+        conn = self._get_conn()
+        updated = 0
+        try:
+            # Get all tracking events aggregated by candidate
+            rows = conn.execute("""
+                SELECT entity_id,
+                       COUNT(*) as event_count,
+                       SUM(CASE WHEN event_type = 'view' THEN 1 ELSE 0 END) as view_count,
+                       SUM(CASE WHEN event_type = 'click' THEN 1 ELSE 0 END) as click_count,
+                       SUM(CASE WHEN event_type = 'dwell' THEN duration_seconds ELSE 0 END) as total_dwell,
+                       SUM(CASE WHEN event_type = 'feedback_like' THEN 1 ELSE 0 END) as like_count,
+                       SUM(CASE WHEN event_type = 'feedback_dislike' THEN 1 ELSE 0 END) as dislike_count,
+                       SUM(CASE WHEN event_type = 'star' THEN 1 ELSE 0 END) as star_count
+                FROM tracking
+                WHERE entity_type = 'candidate'
+                  AND created_at > datetime('now', '-1 day')
+                GROUP BY entity_id
+            """).fetchall()
+            
+            for row in rows:
+                entity_id = row[0]
+                tracking_data = json.dumps({
+                    "views": row[1] or 0,
+                    "view_count": row[2] or 0,
+                    "click_count": row[3] or 0,
+                    "total_dwell": round(row[4] or 0, 1),
+                    "like_count": row[5] or 0,
+                    "dislike_count": row[6] or 0,
+                    "star_count": row[7] or 0,
+                }, ensure_ascii=False)
+                
+                # Calculate implicit_score from tracking events
+                score = 0.0
+                if row[2] and row[2] > 0:  # view_count
+                    score += min(row[2] * 0.1, 1.0)
+                if row[3] and row[3] > 0:  # click_count
+                    score += min(row[3] * 0.2, 1.0)
+                if row[4] and row[4] > 0:  # total_dwell (seconds)
+                    score += min(row[4] / 60.0 * 0.1, 1.0)  # 10 min = 1.0
+                if row[5] and row[5] > 0:  # like_count
+                    score += min(row[5] * 0.5, 1.0)
+                if row[7] and row[7] > 0:  # star_count
+                    score += min(row[7] * 0.3, 1.0)
+                score = min(score, 3.0)
+                
+                conn.execute(
+                    "UPDATE candidates SET implicit_score = ? WHERE id = ?",
+                    (score, entity_id)
+                )
+                updated += 1
+            conn.commit()
+        except Exception as e:
+            logger.warning(f"aggregate_implicit_signals error: {e}")
+            conn.rollback()
+        finally:
+            conn.close()
+        
+        return {"updated": updated, "candidates_with_signals": updated}
 
     def get_stats(self) -> dict:
         conn = self._get_conn()

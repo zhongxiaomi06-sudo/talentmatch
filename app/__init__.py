@@ -6,6 +6,8 @@ from fastapi import FastAPI
 from contextlib import asynccontextmanager
 
 from .config import settings
+import threading
+import time
 from .api.router import api_router
 from .feishu.webhook import router as feishu_router
 
@@ -61,6 +63,28 @@ def create_app() -> FastAPI:
         _pipelines["task_queue"] = task_queue
 
         logger.info("TalentMatch v6 ready ✅")
+        
+        # Start implicit signal aggregation scheduler (every 5 minutes)
+        _aggregation_active = True
+        def _aggregation_loop():
+            while _aggregation_active:
+                try:
+                    from storage import get_storage
+                    s = get_storage()
+                    # Only aggregate if there are new events
+                    conn = s._get_conn()
+                    count = conn.execute("SELECT COUNT(*) FROM tracking").fetchone()[0]
+                    conn.close()
+                    if count > 0:
+                        result = s.aggregate_implicit_signals()
+                        if result["updated"] > 0:
+                            logger.info(f"Implicit signals aggregated: {result}")
+                except Exception as e:
+                    logger.warning(f"Aggregation loop error: {e}")
+                time.sleep(300)  # 5 minutes
+        t = threading.Thread(target=_aggregation_loop, daemon=True)
+        t.start()
+        logger.info("Implicit signal aggregation scheduler started (every 5min)")
 
         yield
 
@@ -74,6 +98,17 @@ def create_app() -> FastAPI:
         version="6.0.0",
         lifespan=lifespan,
     )
+
+    # Trace ID middleware — 每条请求生成唯一ID
+    import uuid
+    @app.middleware("http")
+    async def add_trace_id(request, call_next):
+        trace_id = request.headers.get("X-Trace-ID") or str(uuid.uuid4())[:12]
+        from loguru import logger as log
+        response = await call_next(request)
+        response.headers["X-Trace-ID"] = trace_id
+        log.info(f"[{trace_id}] {request.method} {request.url.path} → {response.status_code}")
+        return response
 
     # Mount routers
     app.include_router(api_router)

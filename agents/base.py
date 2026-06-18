@@ -71,7 +71,7 @@ class BaseAgent:
         Returns (parsed_model_or_raw_text, cost_estimate).
         Cost estimate is rough: $0.15/M tokens input, $0.60/M tokens output.
         """
-        from resume_parser.llm_utils import get_llm
+        from resume_parser.llm_utils import get_llm_client as get_llm
 
         # Cache check
         cache_key = f"{system_prompt[:50]}:{user_prompt[:200]}"

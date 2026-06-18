@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Layout as AntLayout, Menu, Typography, Avatar, Dropdown, Badge, Space, Flex, Tooltip, message } from 'antd';
 import {
   DashboardOutlined, TeamOutlined, SolutionOutlined,
-  ThunderboltOutlined, SearchOutlined, InboxOutlined,
   BarChartOutlined, BellOutlined, UserOutlined,
   MenuFoldOutlined, MenuUnfoldOutlined,
   SettingOutlined, LogoutOutlined,
@@ -16,13 +15,19 @@ const menuItems = [
   { key: 'candidates', icon: <TeamOutlined />, label: '人才库' },
   { key: 'jobs', icon: <SolutionOutlined />, label: '职位库' },
   { key: 'match', icon: <ThunderboltOutlined />, label: '智能匹配' },
-  { key: 'search', icon: <SearchOutlined />, label: '全局搜索' },
   { key: 'batch', icon: <InboxOutlined />, label: '批量导入' },
   { key: 'stats', icon: <BarChartOutlined />, label: '数据洞察' },
 ];
 
 export default function Layout({ children, currentPage, onNavigate, user = {}, onLogout }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [msgOpen, setMsgOpen] = useState(false);
+
+  // 加载未读消息数
+  React.useEffect(() => {
+    fetch('/api/messages/unread').then(r => r.json()).then(d => setUnreadCount(d.count || 0)).catch(() => {});
+  }, []);
 
   const userName = user?.display_name || user?.username || '用户';
   const userRole = user?.role || '猎头顾问';
@@ -120,8 +125,9 @@ export default function Layout({ children, currentPage, onNavigate, user = {}, o
           </Flex>
 
           <Space size={20}>
-            <Badge count={0} size="small" offset={[-2, 2]}>
-              <BellOutlined style={{ fontSize: 18, color: '#595959', cursor: 'pointer', padding: 4, borderRadius: 4 }} />
+            <Badge count={unreadCount} size="small" offset={[-2, 2]}>
+              <BellOutlined style={{ fontSize: 18, color: '#595959', cursor: 'pointer', padding: 4, borderRadius: 4 }} 
+                onClick={() => onNavigate('messages')} />
             </Badge>
             <Dropdown menu={userMenu} placement="bottomRight">
               <Flex

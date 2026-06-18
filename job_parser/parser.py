@@ -5,7 +5,7 @@ import os
 from typing import Optional
 from loguru import logger
 from .models import JobRequirements
-from resume_parser.llm_utils import get_llm, reset_llm
+from resume_parser.llm_utils import get_llm_client as get_llm, get_llm_client as reset_llm
 
 JD_EXTRACTION_PROMPT = """你是资深猎头JD分析师。从岗位需求文本提取结构化信息。
 

@@ -5,7 +5,7 @@ import {
 } from 'antd';
 import {
   UserOutlined, LockOutlined, TeamOutlined,
-  SafetyOutlined, SendOutlined,
+  SafetyOutlined, SendOutlined, KeyOutlined,
 } from '@ant-design/icons';
 import { api } from '../api';
 
@@ -37,6 +37,7 @@ export function saveAuth(token, user) {
 export default function Login({ onLoginSuccess }) {
   const [tab, setTab] = useState('login');
   const [loading, setLoading] = useState(false);
+  const [pendingOpenId, setPendingOpenId] = useState('');
 
   const handleLogin = async (values) => {
     setLoading(true);
@@ -55,6 +56,29 @@ export default function Login({ onLoginSuccess }) {
     setLoading(false);
   };
 
+  const handleFeishuLogin = async (values) => {
+    setLoading(true);
+    try {
+      const res = await api.request('/auth/feishu/verify-code', {
+        method: 'POST',
+        body: JSON.stringify({ code: values.code }),
+      });
+      if (res.status === 'new_user') {
+        // 未绑定 — 切换到注册 tab 并预填 open_id
+        message.info('飞书验证通过！请设置用户名和密码完成绑定');
+        setTab('register');
+        setPendingOpenId(res.open_id);
+        return;
+      }
+      saveAuth(res.token, res);
+      message.success(`飞书登录成功！欢迎 ${res.display_name}`);
+      onLoginSuccess?.(res);
+    } catch (e) {
+      message.error(e.message || '验证失败，请检查验证码是否正确');
+    }
+    setLoading(false);
+  };
+
   const handleRegister = async (values) => {
     if (values.password !== values.confirm) {
       message.error('两次密码不一致');
@@ -62,7 +86,22 @@ export default function Login({ onLoginSuccess }) {
     }
     setLoading(true);
     try {
-      const res = await api.register(values.username, values.password, values.display_name || values.username);
+      let res;
+      if (pendingOpenId) {
+        // 飞书绑定注册
+        res = await api.request('/auth/feishu/bind', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: values.username,
+            password: values.password,
+            open_id: pendingOpenId,
+            display_name: values.display_name || values.username,
+          }),
+        });
+        setPendingOpenId('');
+      } else {
+        res = await api.register(values.username, values.password, values.display_name || values.username);
+      }
       if (!res || !res.token) {
         message.error(res?.detail || '注册失败');
         return;
@@ -105,7 +144,7 @@ export default function Login({ onLoginSuccess }) {
           <Title level={4} style={{ margin: 0, fontWeight: 700 }}>
             TalentMatch
           </Title>
-          <Text type="secondary" style={{ fontSize: 12 }}>
+          <Text type="secondary" style={{ fontSize: 12 }}>示范账号: zhongxiaomi / mia2026<br/>
             猎头人岗智能匹配系统
           </Text>
         </div>
@@ -159,6 +198,38 @@ export default function Login({ onLoginSuccess }) {
                     </Button>
                   </Form.Item>
                 </Form>
+              ),
+            },
+            {
+              key: 'feishu',
+              label: <span><KeyOutlined /> 飞书</span>,
+              children: (
+                <div>
+                  <div style={{ textAlign: 'center', padding: '20px 0 12px' }}>
+                    <KeyOutlined style={{ fontSize: 40, color: '#1677ff', marginBottom: 12 }} />
+                    <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }}>飞书验证码登录</div>
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      在飞书给 Bot 发送 <Text code style={{ fontSize: 11 }}>登录</Text> 获取验证码
+                    </Text>
+                  </div>
+                  <Form onFinish={handleFeishuLogin} layout="vertical" size="large">
+                    <Form.Item name="code" rules={[{ required: true, len: 4, message: '请输入4位验证码' }]}>
+                      <Input prefix={<KeyOutlined />} placeholder="飞书 Bot 发送的4位验证码"
+                        maxLength={4} style={{ textAlign: 'center', fontSize: 18, letterSpacing: 8 }} />
+                    </Form.Item>
+                    <Form.Item>
+                      <Button type="primary" htmlType="submit" block loading={loading}
+                        style={{ borderRadius: 8, height: 44, fontSize: 15, fontWeight: 600 }}>
+                        验证并登录
+                      </Button>
+                    </Form.Item>
+                  </Form>
+                  <div style={{ textAlign: 'center', marginTop: 8 }}>
+                    <Text type="secondary" style={{ fontSize: 11 }}>
+                      首次使用？验证后会自动引导注册绑定
+                    </Text>
+                  </div>
+                </div>
               ),
             },
           ]}

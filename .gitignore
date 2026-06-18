@@ -67,3 +67,6 @@ training/models/*.joblib
 # Deploy
 deploy/
 rsa
+
+# macOS Apple Double files
+._*

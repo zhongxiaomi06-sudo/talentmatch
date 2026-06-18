@@ -106,8 +106,13 @@ class FeishuWSBridge:
                             continue
                         
                         # Dedup by message_id (avoid handling same msg from both WS and poll)
-                        if hasattr(self, '_processed_msg_ids') and msg_id in self._processed_msg_ids:
-                            continue
+                        with self._lock:
+                            if msg_id in self._processed_msg_ids:
+                                continue
+                            self._processed_msg_ids.add(msg_id)
+                            # Keep set bounded
+                            if len(self._processed_msg_ids) > self._processed_msg_ids_max:
+                                self._processed_msg_ids.clear()
                         
                         msg_type = msg.get("msg_type", "")
                         content_raw = msg.get("body", {}).get("content", "{}")
