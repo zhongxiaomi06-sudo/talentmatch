@@ -38,7 +38,7 @@ services:
     ports:
       - "0.0.0.0:8878:8878"
     environment:
-      - FEISHU_APP_ID=${FEISHU_APP_ID:-cli_aaa0d8ccb4ba5bcb}
+      - FEISHU_APP_ID=${FEISHU_APP_ID:-your_app_id}
       - FEISHU_APP_SECRET=${FEISHU_APP_SECRET}
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
       - DB_PATH=/app/data/sqlite/recruit.db
