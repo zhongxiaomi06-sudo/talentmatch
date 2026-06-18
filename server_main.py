@@ -127,6 +127,8 @@ async def global_exception_handler(request: Request, exc: Exception):
 app = FastAPI(title="猎头简历智能解析系统", version="5.0.0", lifespan=lifespan)
 
 app.include_router(agent_router)
+from data_collection.collect_api import router as collect_router
+app.include_router(collect_router)
 
 # ── Agent Pipeline Router (v6) ───────────────────────────
 _agent_storage_ready = False
