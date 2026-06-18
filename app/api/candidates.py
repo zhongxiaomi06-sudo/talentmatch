@@ -35,23 +35,14 @@ async def list_candidates(
     conn = storage._get_conn()
     placeholders = ",".join(["?"] * len(EXCLUDE_SOURCES))
     rows = conn.execute(
-        f"SELECT id, name, current_role, current_company, years_experience, skills, education, "
-        f"ats_score, source FROM candidates "
+        f"SELECT * FROM candidates "
         f"WHERE source NOT IN ({placeholders}) OR source IS NULL OR source = '' "
         f"ORDER BY created_at DESC LIMIT ? OFFSET ?",
         EXCLUDE_SOURCES + [limit, offset]
     ).fetchall()
     conn.close()
     
-    return [
-        {
-            "id": r[0], "name": r[1], "current_role": r[2],
-            "current_company": r[3], "years_experience": r[4],
-            "skills": r[5], "education": r[6], "ats_score": r[7],
-            "source": r[8] or "web",
-        }
-        for r in rows
-    ]
+    return [storage._row_to_dict(r) for r in rows]
 
 
 @router.get("/candidates/my")

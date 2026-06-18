@@ -1,7 +1,22 @@
 """TalentMatch backend application"""
 from __future__ import annotations
 from typing import Optional, Dict, Any
+import os
 from loguru import logger
+
+# ── File logging ──
+LOG_DIR = os.environ.get("LOG_DIR", "/opt/recruit-bot-v5/logs")
+os.makedirs(LOG_DIR, exist_ok=True)
+logger.add(
+    os.path.join(LOG_DIR, "recruit-bot.log"),
+    rotation="00:00",
+    retention="30 days",
+    compression="gz",
+    format="{time:YYYY-MM-DD HH:mm:ss.SSS} | {level:<8} | {name}:{function}:{line} - {message}",
+    level="INFO",
+    backtrace=True,
+    diagnose=False,
+)
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 
@@ -104,10 +119,9 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def add_trace_id(request, call_next):
         trace_id = request.headers.get("X-Trace-ID") or str(uuid.uuid4())[:12]
-        from loguru import logger as log
         response = await call_next(request)
         response.headers["X-Trace-ID"] = trace_id
-        log.info(f"[{trace_id}] {request.method} {request.url.path} → {response.status_code}")
+        logger.info(f"[{trace_id}] {request.method} {request.url.path} → {response.status_code}")
         return response
 
     # Mount routers
