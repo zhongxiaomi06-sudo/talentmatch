@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>简历采集助手</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, sans-serif; padding: 16px; background: #f0f2f5; color: #333; }
+h1 { font-size: 20px; margin-bottom: 16px; color: #1a1a2e; }
+.card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.stat-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.stat-label { font-size: 14px; color: #666; }
+.stat-value { font-size: 28px; font-weight: 700; color: #1677ff; }
+.sub-text { font-size: 12px; color: #999; margin-top: 2px; }
+.btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { flex: 1; min-width: 100px; padding: 10px; border: none; border-radius: 8px; font-size: 14px; cursor: pointer; font-weight: 500; }
+.btn-primary { background: #1677ff; color: white; }
+.btn-primary:hover { background: #4096ff; }
+.btn-success { background: #52c41a; color: white; }
+.btn-danger { background: #ff4d4f; color: white; }
+.platform-list { margin-top: 12px; }
+.platform-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+.platform-item:last-child { border-bottom: none; }
+.platform-name { color: #333; }
+.platform-count { color: #1677ff; font-weight: 600; }
+.log-area { margin-top: 12px; background: #1a1a2e; color: #00ff88; padding: 12px; border-radius: 8px; font-size: 12px; font-family: monospace; max-height: 200px; overflow-y: auto; white-space: pre-wrap; display: none; }
+.last-time { font-size: 11px; color: #999; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; margin-left: 6px; }
+.tag-boss { background: #e6f7ff; color: #1890ff; }
+.tag-liepin { background: #fff7e6; color: #fa8c16; }
+.tag-maimai { background: #f6ffed; color: #52c41a; }
+</style>
+</head>
+<body>
+
+<h1>📋 简历采集助手</h1>
+
+<div class="card">
+  <div class="stat-row">
+    <div>
+      <div class="stat-label">已采集候选人</div>
+      <div class="stat-value" id="totalCount">0</div>
+      <div class="sub-text" id="subText">等待数据...</div>
+    </div>
+    <div style="text-align:right">
+      <div class="stat-label">今日新增</div>
+      <div class="stat-value" id="todayCount" style="color:#52c41a">0</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="stat-label" style="margin-bottom:8px">各平台分布</div>
+  <div class="platform-list" id="platformList">
+    <div class="platform-item"><span>⏳ 正在统计...</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="btn-group">
+    <button class="btn btn-primary" onclick="exportAll()">📤 导出全部JSON</button>
+    <button class="btn btn-success" onclick="sendToServer()">☁️ 发送到后端</button>
+    <button class="btn btn-danger" onclick="clearData()">🗑️ 清空</button>
+  </div>
+  <div style="margin-top:8px">
+    <button class="btn btn-primary" onclick="refreshStats()" style="background:#722ed1">🔄 刷新统计</button>
+  </div>
+</div>
+
+<div class="card" id="logCard" style="display:none">
+  <div class="stat-label" style="margin-bottom:8px">📜 操作日志</div>
+  <div class="log-area" id="logArea">启动中...</div>
+</div>
+
+<script>
+let logVisible = false;
+
+function getCollectorData() {
+    const data = {};
+    let count = 0;
+    let todayCount = 0;
+    const platforms = {};
+    const today = new Date().toISOString().split('T')[0];
+    
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('__resume__') || key.startsWith('__collector__') || key.includes('copilot')) {
+            try {
+                const val = JSON.parse(localStorage.getItem(key));
+                data[key] = val;
+                count++;
+                
+                // 今日新增
+                const time = val.time || val.timestamp || '';
+                if (time.startsWith(today)) todayCount++;
+                
+                // 平台分布
+                const platform = val.platform || '未知';
+                platforms[platform] = (platforms[platform] || 0) + 1;
+            } catch(e) {}
+        }
+    }
+    
+    return { data, count, todayCount, platforms };
+}
+
+function refreshStats() {
+    const { count, todayCount, platforms } = getCollectorData();
+    
+    document.getElementById('totalCount').textContent = count;
+    document.getElementById('todayCount').textContent = todayCount;
+    document.getElementById('subText').textContent = count > 0 ? '✅ 插件正在工作中' : '⏳ 去Boss直聘搜人看看吧';
+    
+    const platformList = document.getElementById('platformList');
+    platformList.innerHTML = '';
+    
+    const platformColors = {
+        'BOSS直聘': 'tag-boss',
+        '猎聘': 'tag-liepin',
+        '脉脉': 'tag-maimai',
+    };
+    
+    const sorted = Object.entries(platforms).sort((a,b) => b[1] - a[1]);
+    
+    if (sorted.length === 0) {
+        platformList.innerHTML = '<div class="platform-item"><span style="color:#999">还没有数据，去招聘网站搜人吧</span></div>';
+    } else {
+        for (const [name, num] of sorted) {
+            const colorClass = platformColors[name] || '';
+            platformList.innerHTML += `
+                <div class="platform-item">
+                    <span class="platform-name">${name} <span class="tag ${colorClass}">${name}</span></span>
+                    <span class="platform-count">${num}</span>
+                </div>
+            `;
+        }
+    }
+}
+
+function exportAll() {
+    const { data, count } = getCollectorData();
+    if (count === 0) {
+        addLog('❌ 没有数据可以导出');
+        return;
+    }
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `resumes_${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    addLog(`✅ 导出了 ${count} 条数据`);
+}
+
+function sendToServer() {
+    const { data, count } = getCollectorData();
+    if (count === 0) {
+        addLog('❌ 没有数据可发送');
+        return;
+    }
+    
+    addLog(`📤 正在发送 ${count} 条数据到后端...`);
+    const entries = Object.values(data);
+    let success = 0;
+    let fail = 0;
+    
+    entries.forEach((item, index) => {
+        setTimeout(() => {
+            fetch('http://47.110.93.137:8878/api/collect/resume', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    platform: item.platform || '未知',
+                    url: item.url || '',
+                    data: item.data || item,
+                    timestamp: item.time || item.timestamp || new Date().toISOString()
+                })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.status === 'ok') success++;
+                else fail++;
+            })
+            .catch(() => fail++)
+            .finally(() => {
+                if (success + fail === entries.length) {
+                    addLog(`✅ 发送完成: 成功${success}, 失败${fail}`);
+                }
+            });
+        }, index * 200);
+    });
+}
+
+function clearData() {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('__resume__') || key.startsWith('__collector__'))) {
+            keys.push(key);
+        }
+    }
+    keys.forEach(k => localStorage.removeItem(k));
+    refreshStats();
+    addLog(`🗑️ 清空了 ${keys.length} 条本地数据`);
+}
+
+function addLog(msg) {
+    const logCard = document.getElementById('logCard');
+    const logArea = document.getElementById('logArea');
+    logCard.style.display = 'block';
+    const time = new Date().toLocaleTimeString();
+    logArea.textContent += `[${time}] ${msg}\n`;
+    logArea.scrollTop = logArea.scrollHeight;
+}
+
+// 自动刷新
+refreshStats();
+setInterval(refreshStats, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "简历采集助手",
+  "version": "1.0",
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "webRequest",
+    "activeTab",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://www.zhipin.com/*",
+    "https://zhipin.com/*",
+    "https://maimai.cn/*",
+    "https://www.liepin.com/*",
+    "https://h.liepin.com/*",
+    "https://www.linkedin.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.zhipin.com/*",
+        "https://zhipin.com/*",
+        "https://maimai.cn/*",
+        "https://www.liepin.com/*",
+        "https://h.liepin.com/*",
+        "https://www.linkedin.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "action": {
+    "default_title": "简历采集助手"
+  }
+}

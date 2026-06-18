@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+.env
+
+# Node
+node_modules/
+frontend/react-app/node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+rsa
+*.pem
+*.key
+
+# Large data
+*.db
+*.sqlite
+*.sqlite3
+*.tar.gz
+*.gz
+
+# Uploads
+data/uploads/
+uploads/
+
+# Temp
+*.bak
+*.bak[0-9]
+*.log
+*.log.[0-9]

@@ -1,0 +1,7 @@
+HTTP/1.0 404 Not Found
+Server: BaseHTTP/0.6 Python/3.14.4
+Date: Tue, 16 Jun 2026 09:52:36 GMT
+Content-Type: application/json; charset=utf-8
+Access-Control-Allow-Origin: *
+
+{"error": "not found"}
