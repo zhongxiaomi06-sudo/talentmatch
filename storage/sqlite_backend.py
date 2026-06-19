@@ -207,7 +207,6 @@ class SqliteBackend(StorageBackend):
             conn.execute(f"UPDATE candidates SET {sets} WHERE id=?", vals + [cid])
         else:
             data.setdefault("created_at", datetime.now().isoformat())
-            data.setdefault("source", "web")  # ensure no empty source
             data.setdefault("owner_id", "")  # will be set by API if user authed
         
         # ── 自动行业分类 ──
@@ -369,7 +368,7 @@ class SqliteBackend(StorageBackend):
             "description", "required_skills", "preferred_skills",
             "min_years_experience", "max_years_experience", "education",
             "salary_range", "industry", "urgency", "status",
-            "owner_id", "source_url", "created_at", "updated_at",
+            "owner_id", "created_at", "updated_at",
         }
         data = {k: v for k, v in data.items() if k in valid_cols}
 
@@ -381,7 +380,6 @@ class SqliteBackend(StorageBackend):
             conn.execute(f"UPDATE jobs SET {sets} WHERE id=?", vals + [jid])
         else:
             data.setdefault("created_at", datetime.now().isoformat())
-            data.setdefault("source", "web")  # ensure no empty source
             data.setdefault("owner_id", "")  # will be set by API if user authed
         
         # ── 自动行业分类 ──
@@ -584,7 +582,6 @@ class SqliteBackend(StorageBackend):
             conn.execute(f"UPDATE interview_plans SET {sets} WHERE id=?", vals + [iid])
         else:
             data.setdefault("created_at", datetime.now().isoformat())
-            data.setdefault("source", "web")  # ensure no empty source
             data.setdefault("owner_id", "")  # will be set by API if user authed
         
         # ── 自动行业分类 ──
