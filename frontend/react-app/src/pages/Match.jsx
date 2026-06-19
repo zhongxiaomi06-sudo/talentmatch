@@ -157,7 +157,7 @@ function ScoreExplanation({ record, visible, onClose, onCompare }) {
           <Col span={12}>
             {record.strengths?.length > 0 && (
               <div>
-                <Text strong style={{ fontSize: 12, color: '#52c41a' }}>💪 优势</Text>
+                <Text strong style={{ fontSize: 12, color: '#52c41a' }}>优势</Text>
                 <List
                   size="small"
                   dataSource={record.strengths}

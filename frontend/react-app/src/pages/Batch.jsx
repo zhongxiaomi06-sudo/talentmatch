@@ -177,7 +177,7 @@ export default function Batch({ navigate }) {
                   {imported > 0 && (
                     <div style={{ marginTop: 8 }}>
                       <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                        <Text style={{ fontSize: 11, color: '#52c41a' }}>📥 已入库</Text>
+                        <Text style={{ fontSize: 11, color: '#52c41a' }}>已入库</Text>
                         <Text strong style={{ fontSize: 12, color: '#52c41a' }}>{imported} 份</Text>
                       </Space>
                     </div>
