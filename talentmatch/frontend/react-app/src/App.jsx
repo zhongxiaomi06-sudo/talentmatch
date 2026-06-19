@@ -88,7 +88,7 @@ export default function App() {
         {PageComponent ? (
           <PageComponent params={pageParams} navigate={handleNavigate} user={user} />
         ) : (
-          <div style={{ textAlign: 'center', padding: 60, color: '#999' }}>🚧 页面开发中</div>
+          <div style={{ textAlign: 'center', padding: 60, color: '#999' }}>页面开发中</div>
         )}
       </Layout>
     </ConfigProvider>

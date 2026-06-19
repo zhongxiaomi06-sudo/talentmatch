@@ -65,7 +65,7 @@ export default function Dashboard({ navigate }) {
         <Row align="middle" justify="space-between">
           <Col>
             <Title level={4} style={{ color: '#fff', margin: 0, fontWeight: 700 }}>
-              🎯 猎头智能匹配系统
+              猎头智能匹配系统
             </Title>
             <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 4, display: 'block' }}>
               Hybrid Engine · 规则+ML混合评分 · 实时匹配
@@ -105,7 +105,7 @@ export default function Dashboard({ navigate }) {
       {/* 快速操作 + 系统状态 */}
       <Row gutter={12} style={{ marginTop: 14 }}>
         <Col xs={24} md={16}>
-          <Card title="⚡ 快速操作" style={{ borderRadius: 10 }} bodyStyle={{ padding: '16px 20px' }}>
+          <Card title="快速操作" style={{ borderRadius: 10 }} bodyStyle={{ padding: '16px 20px' }}>
             <Row gutter={[10, 10]}>
               {[
                 { key: 'batch', icon: <FileTextOutlined />, label: '批量导入简历', color: '#1677ff',
@@ -141,30 +141,30 @@ export default function Dashboard({ navigate }) {
           </Card>
         </Col>
         <Col xs={24} md={8}>
-          <Card title="📊 系统状态" style={{ borderRadius: 10 }} bodyStyle={{ padding: '12px 16px' }}>
+          <Card title="系统状态" style={{ borderRadius: 10 }} bodyStyle={{ padding: '12px 16px' }}>
             {loading ? <Spin style={{ display: 'block', textAlign: 'center', padding: 20 }} /> : (
               <div>
                 <div style={{ marginBottom: 8 }}>
                   <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 11 }}>🤖 AI服务</Text>
+                    <Text style={{ fontSize: 11 }}>AI服务</Text>
                     <Tag color="green" style={{ fontSize: 10 }}>在线</Tag>
                   </Space>
                 </div>
                 <div style={{ marginBottom: 8 }}>
                   <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 11 }}>🗄️ 数据库</Text>
+                    <Text style={{ fontSize: 11 }}>数据库</Text>
                     <Tag color="green" style={{ fontSize: 10 }}>已连接</Tag>
                   </Space>
                 </div>
                 <div style={{ marginBottom: 8 }}>
                   <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 11 }}>🧠 ML模型</Text>
+                    <Text style={{ fontSize: 11 }}>ML模型</Text>
                     <Tag color="blue" style={{ fontSize: 10 }}>XGBoost F1=0.98</Tag>
                   </Space>
                 </div>
                 <div>
                   <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 11 }}>📧 飞书Bot</Text>
+                    <Text style={{ fontSize: 11 }}>飞书Bot</Text>
                     <Tag color="orange" style={{ fontSize: 10 }}>WebSocket</Tag>
                   </Space>
                 </div>
