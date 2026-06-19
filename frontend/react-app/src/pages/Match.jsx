@@ -22,7 +22,7 @@ function getScoreColor(score) {
 }
 
 function getScoreEmoji(score) {
-  return score >= 80 ? '🎯' : score >= 60 ? '✅' : score >= 40 ? '🤔' : '❌';
+  return score >= 80 ? 'S' : score >= 60 ? 'A' : score >= 40 ? 'B' : 'C';
 }
 
 function getRecColor(rec) {
@@ -124,7 +124,7 @@ function ScoreExplanation({ record, visible, onClose, onCompare }) {
       {/* 技能详情 */}
       <Row gutter={12}>
         <Col span={12}>
-          <Card size="small" title="✅ 匹配技能" style={{ borderRadius: 8 }}>
+          <Card size="small" title="匹配技能" style={{ borderRadius: 8 }}>
             {record.matched_skills?.length > 0 ? (
               <Space size={[4, 4]} wrap>
                 {record.matched_skills.map(s => (
@@ -137,7 +137,7 @@ function ScoreExplanation({ record, visible, onClose, onCompare }) {
           </Card>
         </Col>
         <Col span={12}>
-          <Card size="small" title="❌ 缺失技能" style={{ borderRadius: 8 }}>
+          <Card size="small" title="缺失技能" style={{ borderRadius: 8 }}>
             {record.missing_skills?.length > 0 ? (
               <Space size={[4, 4]} wrap>
                 {record.missing_skills.map(s => (

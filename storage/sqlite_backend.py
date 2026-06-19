@@ -135,7 +135,7 @@ class SqliteBackend(StorageBackend):
             );
             -- FTS5
             CREATE VIRTUAL TABLE IF NOT EXISTS candidates_fts USING fts5(
-                name, current_role, current_company, skills, summary, content='candidates', content_rowid='rowid'
+                name, current_role, current_company, skills, summary, raw_text, content='candidates', content_rowid='rowid'
             );
             -- Indexes
             CREATE INDEX IF NOT EXISTS idx_candidates_name ON candidates(name);
@@ -191,7 +191,7 @@ class SqliteBackend(StorageBackend):
             "years_experience", "skills", "skills_classified", "education",
             "work_experience", "projects", "summary", "highlights",
             "career_stability", "tech_depth", "industry_tags", "role_level",
-            "ats_score", "salary_current", "salary_expected", "source_file",
+            "role_type", "ats_score", "salary_current", "salary_expected", "source_file",
             "raw_text", "owner_id", "source", "implicit_score",
             "location", "company_tier", "tags", "contact_notes",
             "last_contacted_at", "salary_expectation_low", "salary_expectation_high",
@@ -227,6 +227,35 @@ class SqliteBackend(StorageBackend):
                 )
                 if tags:
                     data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
+            except ImportError:
+                pass  # classifier not available
+        
+        # ── Baseline ATS score ──
+        if not data.get("ats_score") or data["ats_score"] == 0:
+            try:
+                from matching.baseline_scorer import compute_baseline_score
+                baseline = compute_baseline_score(data)
+                if baseline > 0:
+                    data["ats_score"] = baseline
+            except ImportError:
+                pass  # scorer not available
+        
+        # ── Auto role classification ──
+        if not data.get("role_type") or data["role_type"] in ("", "未分类"):
+            try:
+                from matching.role_classifier import classify_role
+                skills_raw = data.get("skills", "[]")
+                if isinstance(skills_raw, str):
+                    import json as _json
+                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
+                else:
+                    skills = skills_raw or []
+                role_type = classify_role(
+                    current_role=data.get("current_role", ""),
+                    skills=skills,
+                )
+                if role_type and role_type != "其他":
+                    data["role_type"] = role_type
             except ImportError:
                 pass  # classifier not available
             cols = ", ".join(data.keys())
@@ -361,6 +390,35 @@ class SqliteBackend(StorageBackend):
                 )
                 if tags:
                     data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
+            except ImportError:
+                pass  # classifier not available
+        
+        # ── Baseline ATS score ──
+        if not data.get("ats_score") or data["ats_score"] == 0:
+            try:
+                from matching.baseline_scorer import compute_baseline_score
+                baseline = compute_baseline_score(data)
+                if baseline > 0:
+                    data["ats_score"] = baseline
+            except ImportError:
+                pass  # scorer not available
+        
+        # ── Auto role classification ──
+        if not data.get("role_type") or data["role_type"] in ("", "未分类"):
+            try:
+                from matching.role_classifier import classify_role
+                skills_raw = data.get("skills", "[]")
+                if isinstance(skills_raw, str):
+                    import json as _json
+                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
+                else:
+                    skills = skills_raw or []
+                role_type = classify_role(
+                    current_role=data.get("current_role", ""),
+                    skills=skills,
+                )
+                if role_type and role_type != "其他":
+                    data["role_type"] = role_type
             except ImportError:
                 pass  # classifier not available
             cols = ", ".join(data.keys())
@@ -534,6 +592,35 @@ class SqliteBackend(StorageBackend):
                 )
                 if tags:
                     data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
+            except ImportError:
+                pass  # classifier not available
+        
+        # ── Baseline ATS score ──
+        if not data.get("ats_score") or data["ats_score"] == 0:
+            try:
+                from matching.baseline_scorer import compute_baseline_score
+                baseline = compute_baseline_score(data)
+                if baseline > 0:
+                    data["ats_score"] = baseline
+            except ImportError:
+                pass  # scorer not available
+        
+        # ── Auto role classification ──
+        if not data.get("role_type") or data["role_type"] in ("", "未分类"):
+            try:
+                from matching.role_classifier import classify_role
+                skills_raw = data.get("skills", "[]")
+                if isinstance(skills_raw, str):
+                    import json as _json
+                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
+                else:
+                    skills = skills_raw or []
+                role_type = classify_role(
+                    current_role=data.get("current_role", ""),
+                    skills=skills,
+                )
+                if role_type and role_type != "其他":
+                    data["role_type"] = role_type
             except ImportError:
                 pass  # classifier not available
             cols = ", ".join(data.keys())

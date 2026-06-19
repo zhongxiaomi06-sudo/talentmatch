@@ -68,7 +68,7 @@ export default function Dashboard({ navigate }) {
         <Row align="middle" justify="space-between">
           <Col>
             <Title level={4} style={{ color: '#fff', margin: 0, fontWeight: 700 }}>
-              🎯 猎头智能匹配系统
+              猎头智能匹配系统
             </Title>
             <Space style={{ marginTop: 4 }}>
               <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>
@@ -118,7 +118,7 @@ export default function Dashboard({ navigate }) {
       <Row gutter={12} style={{ marginTop: 14 }}>
         <Col xs={24} md={16}>
           <Card
-            title={<Space>⚡ 快速操作 <Tag color="blue" style={{ fontSize: 9 }}>真实数据</Tag></Space>}
+            title={<Space>快速操作 <Tag color="blue" style={{ fontSize: 9 }}>真实数据</Tag></Space>}
             style={{ borderRadius: 10 }}
             bodyStyle={{ padding: '16px 20px' }}
           >
@@ -126,7 +126,7 @@ export default function Dashboard({ navigate }) {
               {[
                 { key: 'batch', icon: <FileTextOutlined />, label: '批量导入简历', color: '#1677ff', desc: '上传公司内部真实简历 PDF' },
                 { key: 'match', icon: <ThunderboltOutlined />, label: '智能匹配', color: '#722ed1', desc: '输入 JD → ML+规则混合评分' },
-                { key: 'candidates', icon: <TeamOutlined />, label: '真实人才库', color: '#52c41a', desc: '10,007 条公开招聘候选人' },
+                { key: 'candidates', icon: <TeamOutlined />, label: '真实人才库', color: '#52c41a', desc: `${(stats?.candidates || 0).toLocaleString()} 条真实候选人` },
                 { key: 'jobs', icon: <SolutionOutlined />, label: '真实职位库', color: '#faad14', desc: '19,158 个真实岗位描述' },
               ].map(item => (
                 <Col xs={12} key={item.key}>
@@ -146,16 +146,16 @@ export default function Dashboard({ navigate }) {
           </Card>
         </Col>
         <Col xs={24} md={8}>
-          <Card title={<Space>📊 数据构成 <Tag color="blue" style={{ fontSize: 9 }}>明细</Tag></Space>} style={{ borderRadius: 10 }} bodyStyle={{ padding: '12px 16px' }}>
+          <Card title={<Space>数据构成 <Tag color="blue" style={{ fontSize: 9 }}>明细</Tag></Space>} style={{ borderRadius: 10 }} bodyStyle={{ padding: '12px 16px' }}>
             <div style={{ marginBottom: 10 }}>
               <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 11, cursor: 'pointer', color: '#1677ff' }} onClick={() => navigate('candidates')}>👤 公开招聘候选人</Text>
+                <Text style={{ fontSize: 11, cursor: 'pointer', color: '#1677ff' }} onClick={() => navigate('candidates')}>公开招聘候选人</Text>
                 <Text strong style={{ fontSize: 12, color: '#1677ff' }}>10,007</Text>
               </Space>
             </div>
             <div style={{ marginBottom: 10 }}>
               <Space style={{ width: '100%', justifyContent: 'space-between' }}>
-                <Text style={{ fontSize: 11, cursor: 'pointer', color: '#52c41a' }} onClick={() => navigate('jobs')}>📄 真实岗位描述</Text>
+                <Text style={{ fontSize: 11, cursor: 'pointer', color: '#52c41a' }} onClick={() => navigate('jobs')}>真实岗位描述</Text>
                 <Text strong style={{ fontSize: 12, color: '#52c41a' }}>19,158</Text>
               </Space>
             </div>
