@@ -142,7 +142,7 @@ export default function Candidates({ navigate }) {
             {(v || '?')[0]}
           </Avatar>
           <Text strong style={{ fontSize: 13, cursor: 'pointer', color: '#1677ff' }}
-            onClick={() => setDetailModal(data.find(c => c.name === v))}>{v}</Text>
+            onClick={() => navigate('candidateDetail', { id: data.find(c => c.name === v)?.id })}>{v}</Text>
         </Space>
       ),
     },

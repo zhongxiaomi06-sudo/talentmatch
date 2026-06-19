@@ -660,6 +660,7 @@ export default function Match({ params }) {
         scroll={{ x: 800 }}
         onRow={(record) => ({
           onClick: () => showExplain(record),
+          onDoubleClick: () => navigate('candidateDetail', { id: record.candidate_id }),
           style: { cursor: 'pointer' },
         })}
       />

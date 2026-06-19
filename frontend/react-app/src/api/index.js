@@ -75,6 +75,7 @@ export const api = {
     request(query ? `/candidates/search/${encodeURIComponent(query)}` : '/candidates'),
   getCandidate: (id) => request(`/candidates/${id}`),
   deleteCandidate: (id) => request(`/candidates/${id}`, { method: 'DELETE' }),
+  updateCandidate: (id, data) => request(`/candidates/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   getCandidateStats: () => request('/candidates/stats'),
 
   // ── 职位 ──

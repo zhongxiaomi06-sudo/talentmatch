@@ -10,6 +10,7 @@ import Match from './pages/Match';
 import Messages from './pages/Messages';
 import Batch from './pages/Batch';
 import Stats from './pages/Stats';
+import CandidateDetail from './pages/CandidateDetail';
 import { api } from './api';
 import { initTracking } from './hooks/useTracking';
 
@@ -21,6 +22,7 @@ const pages = {
   messages: Messages,
   batch: Batch,
   stats: Stats,
+  candidateDetail: CandidateDetail,
 };
 
 export default function App() {

@@ -208,6 +208,7 @@ class SqliteBackend(StorageBackend):
         else:
             data.setdefault("created_at", datetime.now().isoformat())
             data.setdefault("source", "web")  # ensure no empty source
+            data.setdefault("owner_id", "")  # will be set by API if user authed
         
         # ── 自动行业分类 ──
         if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
@@ -286,10 +287,11 @@ class SqliteBackend(StorageBackend):
             fts_query = " OR ".join(f'"{w}"' for w in query.split() if w.strip())
             if fts_query:
                 rows = conn.execute(
-                    """SELECT c.* FROM candidates_fts f
+                    """SELECT c.*, bm25(candidates_fts, 0, 5.0, 3.0, 3.0, 2.0, 1.0, 1.0) as relevance
+                       FROM candidates_fts f
                        JOIN candidates c ON c.rowid = f.rowid
                        WHERE candidates_fts MATCH ?
-                       ORDER BY rank LIMIT ?""",
+                       ORDER BY relevance LIMIT ?""",
                     (fts_query, limit)
                 ).fetchall()
                 if rows:
@@ -303,9 +305,18 @@ class SqliteBackend(StorageBackend):
         rows = conn.execute(
             """SELECT * FROM candidates
                WHERE name LIKE ? OR current_company LIKE ? OR skills LIKE ?
-               OR summary LIKE ? OR current_role LIKE ?
-               ORDER BY created_at DESC LIMIT ?""",
-            (like, like, like, like, like, limit)
+               OR summary LIKE ? OR current_role LIKE ? OR raw_text LIKE ?
+               OR location LIKE ?
+               ORDER BY 
+                 CASE WHEN name LIKE ? THEN 4
+                      WHEN current_role LIKE ? THEN 3
+                      WHEN current_company LIKE ? THEN 3
+                      WHEN skills LIKE ? THEN 2
+                      WHEN summary LIKE ? THEN 1
+                      ELSE 0 END DESC,
+                 created_at DESC LIMIT ?""",
+            (like, like, like, like, like, like, like,
+             like, like, like, like, like, limit)
         ).fetchall()
         conn.close()
         return [self._row_to_dict(r) for r in rows]
@@ -371,6 +382,7 @@ class SqliteBackend(StorageBackend):
         else:
             data.setdefault("created_at", datetime.now().isoformat())
             data.setdefault("source", "web")  # ensure no empty source
+            data.setdefault("owner_id", "")  # will be set by API if user authed
         
         # ── 自动行业分类 ──
         if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
@@ -573,6 +585,7 @@ class SqliteBackend(StorageBackend):
         else:
             data.setdefault("created_at", datetime.now().isoformat())
             data.setdefault("source", "web")  # ensure no empty source
+            data.setdefault("owner_id", "")  # will be set by API if user authed
         
         # ── 自动行业分类 ──
         if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
