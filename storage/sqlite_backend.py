@@ -763,3 +763,46 @@ class SqliteBackend(StorageBackend):
             "matches": matches,
             "feedback": feedback_count,
         }
+
+    # ── Messages stub ──
+    def get_messages(self, user_id: str = "", limit: int = 50, offset: int = 0) -> list:
+        return []
+
+    def get_unread_count(self, user_id: str = "") -> int:
+        conn = self._get_conn()
+        try:
+            row = conn.execute("SELECT COUNT(*) FROM messages WHERE is_read=0").fetchone()
+            return row[0] if row else 0
+        except Exception:
+            return 0
+        finally:
+            conn.close()
+
+    def save_message(self, user_id: str = "", title: str = "", message_type: str = "system",
+                     content: str = "", related_type: str = "", related_id: str = "") -> str:
+        import uuid
+        mid = str(uuid.uuid4())
+        conn = self._get_conn()
+        try:
+            conn.execute(
+                """INSERT OR IGNORE INTO messages (id, user_id, title, message_type, content, related_type, related_id, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))""",
+                (mid, user_id, title, message_type, content, related_type, related_id)
+            )
+            conn.commit()
+        except Exception:
+            pass
+        finally:
+            conn.close()
+        return mid
+
+    def mark_message_read(self, message_id: str) -> bool:
+        conn = self._get_conn()
+        try:
+            conn.execute("UPDATE messages SET is_read=1 WHERE id=?", (message_id,))
+            conn.commit()
+            return True
+        except Exception:
+            return False
+        finally:
+            conn.close()

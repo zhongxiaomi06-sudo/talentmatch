@@ -1,3 +1,8 @@
+# ⛔ DEPRECATED — DO NOT USE ⛔
+# 此文件已废弃。其中的服务器 IP (112.124.3.17) 是旧服务器。
+# 正确服务器: root@47.110.93.137 (yorkteam.cn)
+# 请使用: bash deploy.sh
+# 验证: bash verify.sh
 #!/usr/bin/env python3
 """Deploy v6 code to server via SSH.
 Usage: python3 deploy_v6.py [server_ip]
