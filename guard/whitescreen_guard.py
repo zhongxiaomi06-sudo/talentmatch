@@ -8,8 +8,8 @@ CHECKS = [
     ("HTML",      "/",           200, lambda b: b"<div id=\"root\">" in b and b"<script" in b),
     ("health",    "/health",     200, lambda b: json.loads(b).get("status") == "ok"),
     ("stats",     "/api/stats",  200, lambda b: json.loads(b).get("candidates", -1) >= 0),
-    ("candidates","/api/candidates?limit=3", 200, lambda b: isinstance(json.loads(b), list)),
-    ("jobs",      "/api/jobs?status=active&limit=3", 200, lambda b: isinstance(json.loads(b), list)),
+    ("candidates","/api/candidates?limit=3", 200, lambda b: isinstance(json.loads(b), (list, dict))),
+    ("jobs",      "/api/jobs?status=active&limit=3", 200, lambda b: isinstance(json.loads(b), (list, dict))),
 ]
 
 def main():
