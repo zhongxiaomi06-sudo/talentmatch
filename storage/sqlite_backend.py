@@ -368,7 +368,8 @@ class SqliteBackend(StorageBackend):
             "description", "required_skills", "preferred_skills",
             "min_years_experience", "max_years_experience", "education",
             "salary_range", "industry", "urgency", "status",
-            "owner_id", "created_at", "updated_at",
+            "owner_id", "source", "source_url",
+            "industry_tags", "role_type", "created_at", "updated_at",
         }
         data = {k: v for k, v in data.items() if k in valid_cols}
 
@@ -431,6 +432,9 @@ class SqliteBackend(StorageBackend):
                     data["role_type"] = role_type
             except ImportError:
                 pass  # classifier not available
+
+        # ── Insert new job ──
+        if not existing:
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO jobs ({cols}) VALUES ({placeholders})", list(data.values()))
