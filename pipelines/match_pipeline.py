@@ -8,7 +8,7 @@ from loguru import logger
 
 from job_parser.parser import JobParser
 from matching.matcher import MatchEngine
-from storage.db import Storage
+from storage import get_storage, Storage
 from bot.feishu_client import FeishuClient
 
 

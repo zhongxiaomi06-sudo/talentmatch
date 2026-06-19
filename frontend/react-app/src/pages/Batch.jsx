@@ -12,7 +12,7 @@ import { api } from '../api';
 const { Text } = Typography;
 const { Dragger } = Upload;
 
-export default function Batch({ navigate }) {
+export default function Batch({ navigate, user }) {
   const [type, setType] = useState('resume');
   const [files, setFiles] = useState([]);
   const [processing, setProcessing] = useState(false);
@@ -39,7 +39,7 @@ export default function Batch({ navigate }) {
         if (autoImport && res?.status === 'ok') {
           try {
             const body = type === 'resume'
-              ? { name: file.name.replace(/\.[^.]+$/, ''), source_file: file.name, raw_text: res.text_preview || '', source: 'batch_upload' }
+              ? { name: file.name.replace(/\.[^.]+$/, ''), source_file: file.name, raw_text: res.text_preview || '', source: 'batch_upload', owner_id: user?.username || '' }
               : { title: file.name.replace(/\.[^.]+$/, ''), source_url: file.name, description: res.text_preview || '' };
             const ep = type === 'resume' ? '/candidates' : '/jobs';
             await api.request(ep, { method: 'POST', body: JSON.stringify(body) });
