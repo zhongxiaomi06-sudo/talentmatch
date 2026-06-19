@@ -1,28 +1,12 @@
 """TalentMatch backend application"""
 from __future__ import annotations
-from typing import Optional, Dict, Any
 import os
+from typing import Optional, Dict, Any
 from loguru import logger
-
-# ── File logging ──
-LOG_DIR = os.environ.get("LOG_DIR", "/opt/recruit-bot-v5/logs")
-os.makedirs(LOG_DIR, exist_ok=True)
-logger.add(
-    os.path.join(LOG_DIR, "recruit-bot.log"),
-    rotation="00:00",
-    retention="30 days",
-    compression="gz",
-    format="{time:YYYY-MM-DD HH:mm:ss.SSS} | {level:<8} | {name}:{function}:{line} - {message}",
-    level="INFO",
-    backtrace=True,
-    diagnose=False,
-)
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
 
 from .config import settings
-import threading
-import time
 from .api.router import api_router
 from .feishu.webhook import router as feishu_router
 
@@ -78,28 +62,6 @@ def create_app() -> FastAPI:
         _pipelines["task_queue"] = task_queue
 
         logger.info("TalentMatch v6 ready ✅")
-        
-        # Start implicit signal aggregation scheduler (every 5 minutes)
-        _aggregation_active = True
-        def _aggregation_loop():
-            while _aggregation_active:
-                try:
-                    from storage import get_storage
-                    s = get_storage()
-                    # Only aggregate if there are new events
-                    conn = s._get_conn()
-                    count = conn.execute("SELECT COUNT(*) FROM tracking").fetchone()[0]
-                    conn.close()
-                    if count > 0:
-                        result = s.aggregate_implicit_signals()
-                        if result["updated"] > 0:
-                            logger.info(f"Implicit signals aggregated: {result}")
-                except Exception as e:
-                    logger.warning(f"Aggregation loop error: {e}")
-                time.sleep(300)  # 5 minutes
-        t = threading.Thread(target=_aggregation_loop, daemon=True)
-        t.start()
-        logger.info("Implicit signal aggregation scheduler started (every 5min)")
 
         yield
 
@@ -113,16 +75,6 @@ def create_app() -> FastAPI:
         version="6.0.0",
         lifespan=lifespan,
     )
-
-    # Trace ID middleware — 每条请求生成唯一ID
-    import uuid
-    @app.middleware("http")
-    async def add_trace_id(request, call_next):
-        trace_id = request.headers.get("X-Trace-ID") or str(uuid.uuid4())[:12]
-        response = await call_next(request)
-        response.headers["X-Trace-ID"] = trace_id
-        logger.info(f"[{trace_id}] {request.method} {request.url.path} → {response.status_code}")
-        return response
 
     # Mount routers
     app.include_router(api_router)
