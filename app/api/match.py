@@ -167,10 +167,27 @@ async def fast_match(req: FastMatchRequest):
         results.sort(key=lambda m: m["overall_score"], reverse=True)
         top = results[:limit]
 
-        job_id = f"fast_{datetime.now().strftime('%Y%m%d%H%M%S')}"
-        _save_matches(storage, job_id, top)
+        # 保存 JD 为正式岗位，关联匹配记录
+        real_job_id = storage.save_job(job)
+        for r in top:
+            r["job_id"] = real_job_id
+            r["job_title"] = job.get("title", "")
+        _save_matches(storage, real_job_id, top)
 
-        return {"matches": top, "total": len(results), "job_id": job_id}
+        # 清理旧孤立数据：将同一天之前的孤立 fast_ 匹配也关联到这个岗位
+        # (仅限 title 相近的，避免误关联)
+        fast_job_title = job.get("title", "")
+        if fast_job_title:
+            conn = storage._get_conn()
+            conn.execute(
+                """UPDATE matches SET job_id = ?, job_title = ?
+                   WHERE job_id LIKE 'fast_%' AND job_title = ?""",
+                (real_job_id, fast_job_title, fast_job_title)
+            )
+            conn.commit()
+            conn.close()
+
+        return {"matches": top, "total": len(results), "job_id": real_job_id}
 
     except Exception as e:
         logger.error(f"fast-match 错误: {e}")
