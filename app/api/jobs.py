@@ -1,4 +1,4 @@
-"""Job API routes — 搜索+分页"""
+"""Job API routes"""
 from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request, Query
 from storage import get_storage
@@ -10,25 +10,22 @@ router = APIRouter(tags=["jobs"])
 async def list_jobs(
     status: str = "active",
     limit: int = Query(default=50, le=200),
-    offset: int = Query(default=0, ge=0),
     q: str = "",
 ):
-    """职位列表，支持分页+搜索"""
     storage = get_storage()
     if q.strip():
         return storage.search_jobs(q.strip(), limit)
-    return storage.list_jobs(status, limit, offset)
+    return storage.list_jobs(status, limit)
 
 
 @router.get("/jobs/stats")
 async def get_job_stats():
-    """职位统计"""
     storage = get_storage()
     conn = storage._get_conn()
     stats = {
         "total": conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0],
-        "active": conn.execute("SELECT COUNT(*) FROM jobs WHERE status='active'").fetchone()[0],
-        "closed": conn.execute("SELECT COUNT(*) FROM jobs WHERE status='closed'").fetchone()[0],
+        "active": conn.execute("SELECT COUNT(*) FROM jobs WHERE status=\"active\"").fetchone()[0],
+        "closed": conn.execute("SELECT COUNT(*) FROM jobs WHERE status=\"closed\"").fetchone()[0],
     }
     conn.close()
     return stats
