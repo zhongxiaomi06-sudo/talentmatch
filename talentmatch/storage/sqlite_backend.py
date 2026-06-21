@@ -191,6 +191,18 @@ class SqliteBackend(StorageBackend):
             data.setdefault("salary_current", salary.get("current", ""))
             data.setdefault("salary_expected", salary.get("expected", ""))
 
+        # ── 字段规范化：LLM 返回的字段名 → DB 列名 ──
+        if not data.get("name") and data.get("candidate_name"):
+            data["name"] = data["candidate_name"]
+        if data.get("contact_info") and isinstance(data["contact_info"], dict):
+            ci = data["contact_info"]
+            data.setdefault("email", ci.get("email", ""))
+            data.setdefault("phone", ci.get("phone", ""))
+        if data.get("salary_signal") and isinstance(data["salary_signal"], dict):
+            ss = data["salary_signal"]
+            data.setdefault("salary_current", ss.get("current", ""))
+            data.setdefault("salary_expected", ss.get("expected", ""))
+        
         valid_cols = {
             "id", "name", "email", "phone", "current_role", "current_company",
             "years_experience", "skills", "skills_classified", "education",

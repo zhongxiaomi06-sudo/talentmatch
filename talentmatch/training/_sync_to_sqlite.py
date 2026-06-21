@@ -2,14 +2,7 @@ import sys, json
 sys.path.insert(0, "/opt/recruit-bot-v5")
 import pymysql, sqlite3
 
-import os
-rds = pymysql.connect(
-    host=os.environ.get("RDS_HOST", ""),
-    user=os.environ.get("RDS_USER", ""),
-    password=os.environ.get("RDS_PASSWORD", ""),
-    database=os.environ.get("RDS_DATABASE", "recruit_bot"),
-    connect_timeout=5
-)
+rds = pymysql.connect(host="rm-bp12ok9so2ma3i3j7.mysql.rds.aliyuncs.com",user="app_bot",password="yorkmia2026",database="recruit_bot",connect_timeout=5)
 cur = rds.cursor()
 cur.execute("SELECT id, name, raw_text, skills, years_experience, education, current_role, current_company, source FROM candidates WHERE source = %s OR source IS NULL ORDER BY created_at DESC LIMIT 8000", ("generated",))
 rows = cur.fetchall()
@@ -29,7 +22,7 @@ for r in rows:
         if exist: continue
         sqlite.execute("INSERT INTO candidates (id,name,raw_text,skills,years_experience,education,current_role,current_company,source) VALUES (?,?,?,?,?,?,?,?,?)", (cid,name,raw,skills,exp,edu,role,company,src))
         inserted += 1
-    except (sqlite3.Error, json.JSONDecodeError, TypeError): pass
+    except: pass
 
 sqlite.commit()
 t = sqlite.execute("SELECT COUNT(*) FROM candidates").fetchone()[0]

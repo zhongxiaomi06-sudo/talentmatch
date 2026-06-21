@@ -416,8 +416,7 @@ export default function Candidates({ params, navigate }) {
     setLoading(true);
     api.getCandidates(searchText || undefined)
       .then(d => {
-        let arr = Array.isArray(d) ? d : (d?.items || d?.candidates || []);
-        let sorted = arr;
+        let sorted = d || [];
         if (sortBy === 'score') sorted = [...sorted].sort((a, b) => (b.ats_score || 0) - (a.ats_score || 0));
         else if (sortBy === 'name') sorted = [...sorted].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
         else if (sortBy === 'exp') sorted = [...sorted].sort((a, b) => (b.years_experience || 0) - (a.years_experience || 0));
@@ -439,101 +438,106 @@ export default function Candidates({ params, navigate }) {
     setDetailLoading(false);
   }, []);
 
-  /* ─── Table columns ─── */
+  /* ─── Table columns (York 8-column spec) ─── */
   const tableColumns = [
     {
-      title: '候选人',
+      title: '姓名',
       dataIndex: 'name',
       key: 'name',
-      width: 280,
+      width: 110,
+      fixed: 'left',
       sorter: (a, b) => (a.name || '').localeCompare(b.name || ''),
-      render: (v, r) => {
-        const sub = r.current_role
-          ? `${r.current_role}${r.current_company ? ` · ${r.current_company}` : ''}`
-          : r.current_company || '';
-        return (
-          <NameCell
-            name={v}
-            sub={sub}
-            score={r.ats_score}
-            onClick={() => openDetail(r)}
-          />
-        );
-      },
+      render: (v, r) => (
+        <a onClick={() => openDetail(r)} style={{ fontWeight: 600, color: '#1677ff', cursor: 'pointer' }}>
+          {v || '-'}
+        </a>
+      ),
     },
     {
-      title: '技能',
-      dataIndex: 'skills',
-      key: 'skills',
-      width: 260,
-      render: (v) => {
-        const skills = parseSkills(v);
-        if (!skills.length) return <Tag style={{ fontSize: 10, borderRadius: 4, border: 'none' }}>-</Tag>;
-        return (
-          <Flex wrap="wrap" gap={3}>
-            {skills.slice(0, 3).map(s => (
-              <Tag key={s} color={getSkillColor(s)} style={{ fontSize: 10, borderRadius: 4, margin: 0 }}>
-                {s}
-              </Tag>
-            ))}
-            {skills.length > 3 && (
-              <Tooltip title={skills.slice(3).join(', ')}>
-                <Tag style={{ fontSize: 10, borderRadius: 4, margin: 0 }}>+{skills.length - 3}</Tag>
-              </Tooltip>
-            )}
-          </Flex>
-        );
-      },
+      title: '年龄',
+      dataIndex: 'age',
+      key: 'age',
+      width: 60,
+      align: 'center',
+      sorter: (a, b) => (a.age || 0) - (b.age || 0),
+      render: (v) => v != null ? <Text style={{ fontSize: 13 }}>{v}岁</Text> : <Text type="secondary">-</Text>,
     },
     {
       title: '经验',
       dataIndex: 'years_experience',
       key: 'exp',
-      width: 80,
+      width: 70,
       align: 'center',
       sorter: (a, b) => (a.years_experience || 0) - (b.years_experience || 0),
-      render: (v) => <Tag style={{ fontSize: 11, borderRadius: 4, border: 'none' }}>{v || '-'}年</Tag>,
+      render: (v) => v != null ? <Tag style={{ fontSize: 11, borderRadius: 4, border: 'none' }}>{v}年</Tag> : <Text type="secondary">-</Text>,
     },
     {
-      title: '期望薪资',
-      dataIndex: 'expected_salary',
-      key: 'salary',
-      width: 120,
-      sorter: (a, b) => {
-        const ax = parseInt(a.expected_salary) || 0;
-        const bx = parseInt(b.expected_salary) || 0;
-        return bx - ax;
-      },
+      title: '公司',
+      dataIndex: 'current_company',
+      key: 'company',
+      width: 150,
+      ellipsis: true,
+      sorter: (a, b) => (a.current_company || '').localeCompare(b.current_company || ''),
       render: (v) => v ? (
-        <Text style={{ fontSize: 12, color: '#722ed1', fontWeight: 500 }}>{v}</Text>
+        <Text style={{ fontSize: 13 }}>
+          <BankOutlined style={{ marginRight: 4, color: '#8c8c8c', fontSize: 11 }} />
+          {v}
+        </Text>
       ) : <Text type="secondary">-</Text>,
     },
     {
-      title: '所在地',
-      dataIndex: 'current_location',
-      key: 'location',
-      width: 120,
-      render: (v) => v ? (
-        <Text style={{ fontSize: 11 }}>
-          <EnvironmentOutlined style={{ marginRight: 4, color: '#8c8c8c' }} />
-          {v}
-        </Text>
-      ) : '-',
+      title: '岗位',
+      dataIndex: 'current_role',
+      key: 'role',
+      width: 130,
+      ellipsis: true,
+      sorter: (a, b) => (a.current_role || '').localeCompare(b.current_role || ''),
+      render: (v, r) => {
+        const rt = r.role_type;
+        return (
+          <Flex vertical gap={1}>
+            <Text style={{ fontSize: 13 }}>{v || '-'}</Text>
+            {rt && <Text type="secondary" style={{ fontSize: 10 }}>{rt}</Text>}
+          </Flex>
+        );
+      },
     },
     {
-      title: '操作',
-      key: 'action',
+      title: '学校',
+      dataIndex: 'school',
+      key: 'school',
+      width: 130,
+      ellipsis: true,
+      sorter: (a, b) => (a.school || '').localeCompare(b.school || ''),
+      render: (v) => v ? (
+        <Text style={{ fontSize: 13 }}>
+          <BookOutlined style={{ marginRight: 4, color: '#8c8c8c', fontSize: 11 }} />
+          {v}
+        </Text>
+      ) : <Text type="secondary">-</Text>,
+    },
+    {
+      title: '地点',
+      dataIndex: 'location',
+      key: 'location',
+      width: 100,
+      ellipsis: true,
+      sorter: (a, b) => (a.location || '').localeCompare(b.location || ''),
+      render: (v) => v ? (
+        <Text style={{ fontSize: 13 }}>
+          <EnvironmentOutlined style={{ marginRight: 4, color: '#8c8c8c', fontSize: 11 }} />
+          {v}
+        </Text>
+      ) : <Text type="secondary">-</Text>,
+    },
+    {
+      title: '上传人',
+      dataIndex: 'uploaded_by',
+      key: 'uploader',
       width: 80,
-      render: (_, r) => (
-        <Button
-          type="link"
-          size="small"
-          icon={<EyeOutlined />}
-          onClick={(e) => { e.stopPropagation(); openDetail(r); }}
-        >
-          查看
-        </Button>
-      ),
+      ellipsis: true,
+      sorter: (a, b) => (a.uploaded_by || '').localeCompare(b.uploaded_by || ''),
+      render: (v) => v ? <Text style={{ fontSize: 12 }}>{v}</Text> : <Text type="secondary">-</Text>,
     },
   ];
 
@@ -725,8 +729,7 @@ export default function Candidates({ params, navigate }) {
         destroyOnClose
       >
         <Spin spinning={detailLoading}>
-          {detail && (
-            <div>
+          {detail && (<><div>
               {/* Score + Info Bar */}
               <Card
                 size="small"
@@ -804,33 +807,66 @@ export default function Candidates({ params, navigate }) {
                 </Flex>
               </Card>
 
-              <Tabs
-                defaultActiveKey="summary"
-                items={[
-                  {
-                    key: 'summary',
-                    label: <span><TrophyOutlined style={{ marginRight: 4 }} />职业画像</span>,
-                    children: renderSummary(detail),
-                  },
-                  {
-                    key: 'skills',
-                    label: <span><StarOutlined style={{ marginRight: 4 }} />技能标签</span>,
-                    children: renderSkills(detail),
-                  },
-                  {
-                    key: 'experience',
-                    label: <span><BookOutlined style={{ marginRight: 4 }} />工作经历</span>,
-                    children: renderExperience(detail),
-                  },
-                  {
-                    key: 'education',
-                    label: <span><BankOutlined style={{ marginRight: 4 }} />教育背景</span>,
-                    children: renderEducation(detail),
-                  },
-                ]}
-              />
-            </div>
-          )}
+              {/* ── 单页详情（York要求）── */}
+              <div style={{ marginTop: 16 }}>
+                {/* 人才标签 */}
+                <Card size="small" title={<span><StarOutlined style={{ marginRight: 4 }} />人才标签</span>}
+                  style={{ borderRadius: 8, marginBottom: 12 }}
+                  styles={{ body: { padding: '12px 16px' } }}>
+                  {detail.tags && parseField(detail.tags).length > 0 ? (
+                    <Flex wrap="wrap" gap={6}>
+                      {parseField(detail.tags).map((t, i) => (
+                        <Tag key={i} color="blue" style={{ fontSize: 12, borderRadius: 4 }}>{t}</Tag>
+                      ))}
+                    </Flex>
+                  ) : (
+                    <Text type="secondary" style={{ fontSize: 12 }}>暂未打标 — 可在编辑中添加</Text>
+                  )}
+                </Card>
+
+                {/* 基本信息 */}
+                <Card size="small" title={<span><UserOutlined style={{ marginRight: 4 }} />基本信息</span>}
+                  style={{ borderRadius: 8, marginBottom: 12 }}
+                  styles={{ body: { padding: '12px 16px' } }}>
+                  <Descriptions size="small" column={2} colon={false}>
+                    {detail.age != null && <Descriptions.Item label="年龄">{detail.age}岁</Descriptions.Item>}
+                    {detail.school && <Descriptions.Item label="学校">{detail.school}</Descriptions.Item>}
+                    {detail.role_type && <Descriptions.Item label="工种"><Tag color="purple">{detail.role_type}</Tag></Descriptions.Item>}
+                    {detail.company_tier && <Descriptions.Item label="公司梯队"><Tag color="gold">{detail.company_tier}</Tag></Descriptions.Item>}
+                    {detail.uploaded_by && <Descriptions.Item label="上传人">{detail.uploaded_by}</Descriptions.Item>}
+                    {detail.email && <Descriptions.Item label="邮箱">{detail.email}</Descriptions.Item>}
+                    {detail.phone && <Descriptions.Item label="电话">{detail.phone}</Descriptions.Item>}
+                  </Descriptions>
+                </Card>
+
+                {/* 职业画像 */}
+                <Card size="small" title={<span><TrophyOutlined style={{ marginRight: 4 }} />职业画像</span>}
+                  style={{ borderRadius: 8, marginBottom: 12 }}
+                  styles={{ body: { padding: '12px 16px' } }}>
+                  {renderSummary(detail)}
+                </Card>
+
+                {/* 技能 */}
+                <Card size="small" title={<span><StarOutlined style={{ marginRight: 4 }} />技能</span>}
+                  style={{ borderRadius: 8, marginBottom: 12 }}
+                  styles={{ body: { padding: '12px 16px' } }}>
+                  {renderSkills(detail)}
+                </Card>
+
+                {/* 工作经历 */}
+                <Card size="small" title={<span><BookOutlined style={{ marginRight: 4 }} />工作经历</span>}
+                  style={{ borderRadius: 8, marginBottom: 12 }}
+                  styles={{ body: { padding: '12px 16px' } }}>
+                  {renderExperience(detail)}
+                </Card>
+
+                {/* 教育背景 */}
+                <Card size="small" title={<span><BankOutlined style={{ marginRight: 4 }} />教育背景</span>}
+                  style={{ borderRadius: 8, marginBottom: 12 }}
+                  styles={{ body: { padding: '12px 16px' } }}>
+                  {renderEducation(detail)}
+                </Card>
+              </div></>)}
         </Spin>
       </Modal>
     </div>

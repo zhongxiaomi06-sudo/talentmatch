@@ -47,5 +47,29 @@ STATS=$(ssh $SSH_OPTS "$SERVER" "curl -s --max-time 5 http://127.0.0.1:8878/api/
 SVC=$(ssh $SSH_OPTS "$SERVER" "systemctl is-active recruit-bot" 2>/dev/null || echo "unknown")
 [ "$SVC" = "active" ] && pass "Service: active" || fail "Service: $SVC"
 
+
+# 4. 前端关键指标：候选人列表列头检查（York 要求 8 列）
+echo "--- Frontend Columns ---"
+if [ -f "$LOCAL_DIR/frontend/react-app/src/pages/Candidates.jsx" ]; then
+  COL_COUNT=$(grep -c "title:" "$LOCAL_DIR/frontend/react-app/src/pages/Candidates.jsx" 2>/dev/null || echo "0")
+  if [ "$COL_COUNT" -ge 10 ]; then
+    pass "Frontend: ${COL_COUNT} title entries (≥10 OK)"
+  else
+    fail "Frontend: only ${COL_COUNT} title entries (need ≥8)"
+  fi
+  if grep -q "title: '技能'" "$LOCAL_DIR/frontend/react-app/src/pages/Candidates.jsx"; then
+    fail "Frontend: 技能列 still present"
+  fi
+  if grep -q "title: '操作'" "$LOCAL_DIR/frontend/react-app/src/pages/Candidates.jsx"; then
+    fail "Frontend: 操作列 still present"
+  fi
+  if grep -q "人才标签" "$LOCAL_DIR/frontend/react-app/src/pages/Candidates.jsx"; then
+    pass "Frontend: 打标UI present"
+  else
+    fail "Frontend: 打标UI missing"
+  fi
+fi
+
+
 echo "=== $PASS passed, $FAIL failed ==="
 [ "$FAIL" -eq 0 ] && exit 0 || exit 1

@@ -6,23 +6,41 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from loguru import logger
 from storage import get_storage
-from matching.unified_engine import UnifiedMatchEngine, candidate_from_storage, job_from_storage
+from matching.engine import MatchEngine
+from matching.hybrid_engine import HybridEngine
 
 router = APIRouter(tags=["match"])
-_engine = UnifiedMatchEngine()
+
+# Hybrid engine (规则 0.6 + ML 0.4)
+_engine = HybridEngine()
 
 COMMON_TECH_SKILLS = [
-    'Python', 'Java', 'React', 'SQL', 'PyTorch', 'TensorFlow', 'Spring',
-    'Docker', 'K8s', 'TypeScript', 'Node.js', 'Redis', 'Kafka', 'AWS',
-    'GCP', 'NLP', 'RAG', 'LangChain', 'Go', 'Rust', 'Flutter', 'Vue',
-    'Angular', 'MongoDB', 'PostgreSQL', 'MySQL', 'Spark', 'Flink',
-    'Hadoop', '微服务', '高并发', '分布式',
-    '机器学习', '深度学习', '自然语言处理', '计算机视觉',
-    '推荐系统', '广告系统', '搜索算法', '数据挖掘',
-    '产品经理', '用户增长', '数据分析', '商业化',
-    '前端开发', '后端开发', '全栈开发', '移动端',
-    '测试开发', '运维开发', 'DevOps', 'SRE',
-    '项目管理', '技术管理', '架构设计', '系统设计',
+    # AI/ML
+    "Python", "PyTorch", "TensorFlow", "JAX", "scikit-learn",
+    "NLP", "LLM", "RAG", "Transformer", "GPT", "BERT", "LangChain",
+    "Deep Learning", "Machine Learning", "Computer Vision", "CV",
+    "Reinforcement Learning", "RLHF", "MLOps",
+    # 后端
+    "Java", "Go", "Rust", "C++", "Node.js",
+    "Spring", "Spring Boot", "Django", "Flask", "FastAPI",
+    "Redis", "Kafka", "RabbitMQ", "MySQL", "PostgreSQL",
+    "MongoDB", "Spark", "Flink", "Hadoop",
+    # 工程
+    "Docker", "Kubernetes", "K8s", "Terraform",
+    "gRPC", "GraphQL", "REST API",
+    # 前端
+    "TypeScript", "React", "Vue", "Angular", "Next.js",
+    # 云
+    "AWS", "GCP", "微服务", "云原生",
+    # 数据
+    "SQL", "Pandas", "Spark SQL",
+    # 中文技能
+    "产品经理", "用户增长", "数据分析", "商业化", "项目管理",
+    "技术管理", "架构设计", "系统设计", "团队管理",
+    "高并发", "分布式", "大模型", "机器学习", "深度学习",
+    "自然语言处理", "推荐系统", "搜索", "广告系统",
+    "SaaS", "B端", "C端", "电商", "金融科技",
+    "从0到1", "业务理解", "风控", "供应链",
 ]
 
 
@@ -37,33 +55,85 @@ class CompareRequest(BaseModel):
 
 
 def _extract_skills(text: str) -> list:
-    """从JD文本提取技能关键词"""
-    keywords = re.findall(r'[A-Za-z#+.-]+(?:\s*[A-Za-z#+.-]+)*', text)
-    keywords = [s.strip() for s in keywords if len(s.strip()) > 1]
+    """从JD文本提取技能关键词 — Latin + Chinese"""
+    text_lower = text.lower()
     found = set()
+    # 1. Latin-based skill matching (direct substring, not just regex)
     for cs in COMMON_TECH_SKILLS:
-        if any(cs.lower() in kw.lower() for kw in keywords):
+        if cs.lower() in text_lower:
+            found.add(cs.lower())
+    # 2. Chinese skill keyword matching
+    _chinese_skills = [
+        '产品经理', '用户增长', '数据分析', '商业化', '项目管理',
+        '技术管理', '架构设计', '系统设计', '团队管理', '需求分析',
+        '用户体验', '交互设计', '前端开发', '后端开发', '全栈开发',
+        '移动端', '测试开发', '运维开发', '数据科学',
+        'SaaS', 'B端', 'C端', '敏捷开发', '电商', '金融', '医疗',
+        '教育', '游戏', '广告', '用户研究', '竞品分析', '产品规划',
+        '高并发', '分布式', '微服务', '容器化', '云原生',
+        '大模型', 'LLM', 'GPT', 'AI', '推荐系统', '搜索',
+        '广告系统', '数据仓库', '风控', '支付', '供应链', '物流',
+        'CRM', 'ERP', 'BI', '数据可视化',
+    ]
+    for cs in _chinese_skills:
+        if cs.lower() in text_lower:
             found.add(cs.lower())
     return list(found)
 
 
 def _search_candidates(storage, found: list, jd_text: str) -> list:
-    """搜索候选人"""
+    """搜索候选人 — 职级分层版"""
     seen = set()
     cands = []
-    for skill in found[:8]:
-        for c in storage.search_candidates(skill, limit=3):
-            if c['id'] not in seen:
-                seen.add(c['id'])
+    
+    # 推断职级
+    role_type = _extract_role_type(jd_text)
+    
+    # 优先搜索关键技能
+    priority_skills = {s.lower() for s in {
+        "python", "java", "go", "rust", "pytorch", "tensorflow", 
+        "nlp", "llm", "rag", "langchain", "react", "vue", "k8s", 
+        "docker", "spark", "flink", "kafka", "redis",
+        "产品经理", "用户增长", "数据分析", "项目管理",
+        "高并发", "分布式", "微服务", "大模型", "推荐系统",
+    }}
+    
+    found_priority = [s for s in found if s.lower() in priority_skills]
+    found_other = [s for s in found if s.lower() not in priority_skills]
+    
+    # 优先技能搜5个，次要技能搜3个
+    for skill in (found_priority[:8] + found_other[:5]):
+        for c in storage.search_candidates(skill, limit=5):
+            if c["id"] not in seen:
+                seen.add(c["id"])
                 cands.append(c)
-    if len(cands) < 3:
-        words = [w for w in jd_text.split() if len(w) > 1][:10]
+    
+    # 职级分层：same_level优先，保留20%跨级
+    if role_type and len(cands) > 5:
+        same = [c for c in cands if c.get("role_type", "") == role_type]
+        cross = [c for c in cands if c.get("role_type", "") != role_type]
+        cands = same + cross[:max(1, int(len(cands) * 0.2))]
+    
+    # 如果不够，从JD分词补召
+    if len(cands) < 5:
+        words = list(set(w.strip() for w in re.findall(r"[\u4e00-\u9fff]{2,}|[a-zA-Z]{3,}", jd_text) if len(w.strip()) > 1))[:8]
         for word in words:
-            for c in storage.search_candidates(word, limit=3):
-                if c['id'] not in seen:
-                    seen.add(c['id'])
-                    cands.append(c)
+            if word.lower() not in {s.lower() for s in found_priority[:8]}:
+                for c in storage.search_candidates(word, limit=3):
+                    if c["id"] not in seen:
+                        seen.add(c["id"])
+                        cands.append(c)
     return cands
+
+
+def _extract_role_type(text: str) -> str:
+    """从JD文本推断职级"""
+    t = text.lower()
+    for kw in ["senior", "高级", "资深", "principal", "staff", "专家", "架构师", "lead", "负责人", "经理", "总监", "主管", "p8", "p9", "p7"]:
+        if kw in t: return "senior"
+    for kw in ["junior", "初级", "助理", "associate", "实习", "intern", "trainee", "毕业生", "管培生", "p3", "p4"]:
+        if kw in t: return "junior"
+    return "mid"
 
 
 def _build_job(jd_text: str, found: list, title: str = "") -> dict:
@@ -75,29 +145,30 @@ def _build_job(jd_text: str, found: list, title: str = "") -> dict:
         "min_years_experience": _extract_years(jd_text),
         "max_years_experience": None,
         "salary_range": _extract_salary_range(jd_text),
+        "role_type": _extract_role_type(jd_text),
     }
 
 
 def _score_one(engine, full: dict, job: dict):
     """对单个候选人打分并返回结构化结果"""
-    cv = candidate_from_storage(full)
-    jv = job_from_storage(job)
-    result = engine.compute_match(cv, jv)
-    dim_map = {d.name: d.score for d in result.dimensions}
+    ms = engine.compute(full, job)
     return {
         "candidate_id": full.get("id", ""),
-        "candidate_name": result.candidate_name or full.get("name", "未知"),
+        "candidate_name": full.get("name", "未知"),
         "current_role": full.get("current_role", ""),
         "current_company": full.get("current_company", ""),
         "years_experience": full.get("years_experience", 0),
-        "overall_score": round(result.overall_score, 3),
-        "skill_score": round(dim_map.get("skill_match", 0.5), 3),
-        "experience_score": round(dim_map.get("experience", 0.5), 3),
-        "education_score": round(dim_map.get("education", 0.5), 3),
-        "matched_skills": result.matched_skills,
-        "missing_skills": result.missing_skills,
-        "recommendation": result.recommendation,
-        "explanation": result.explanation,
+        "overall_score": round(ms.overall_score, 3),
+        "skill_score": round(ms.skill_score, 3),
+        "experience_score": round(ms.experience_score, 3),
+        "education_score": round(ms.education_score, 3),
+        "matched_skills": ms.matched_skills,
+        "missing_skills": ms.missing_skills,
+        "strengths": ms.strengths,
+        "gaps": ms.gaps,
+        "reasoning": ms.reasoning,
+        "explanation": ms.explanation,
+        "recommendation": ms.recommendation,
     }
 
 
@@ -196,10 +267,7 @@ async def explain_match(candidate_id: str, jd_text: str = ""):
         }
     found = _extract_skills(jd_text)
     job = _build_job(jd_text, found, "JD解释")
-    cv = candidate_from_storage(full)
-    jv = job_from_storage(job)
-    result = _engine.compute_match(cv, jv)
-    ms = result
+    ms = _engine.compute(full, job)
     return {
         "candidate_id": candidate_id,
         "candidate_name": full.get("name", "未知"),

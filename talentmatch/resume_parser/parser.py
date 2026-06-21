@@ -13,24 +13,45 @@ from .llm_utils import get_llm, reset_llm
 # ── Text extraction ──────────────────────────────────────
 
 def extract_pdf(path: str) -> str:
+    """Extract text from PDF with multi-engine fallback.
+    Priority: PyMuPDF (best for Chinese) > pypdf > pdfplumber
+    All engines apply Chinese spacing fix: '蔡 璋 睿' -> '蔡璋睿'
+    """
+    import re as _re
+    def _fix_cn_spacing(text: str) -> str:
+        return _re.sub(r'([\u4e00-\u9fa5])\s+([\u4e00-\u9fa5])', r'\1\2', text)
+    
+    # 1. PyMuPDF (fitz) — best Chinese handling
+    try:
+        import fitz
+        doc = fitz.open(path)
+        text = "\n".join(page.get_text() for page in doc)
+        doc.close()
+        if text.strip():
+            return _fix_cn_spacing(text.strip())
+    except Exception:
+        pass
+    
+    # 2. pypdf
     try:
         from pypdf import PdfReader
         reader = PdfReader(path)
         text = "\n".join(p.extract_text() or "" for p in reader.pages)
         if text.strip():
-            return text.strip()
-    except Exception as e:
-        logger.warning(f"pypdf failed for {path}: {e}")
+            return _fix_cn_spacing(text.strip())
+    except Exception:
+        pass
+    
+    # 3. pdfplumber
     try:
         import pdfplumber
         with pdfplumber.open(path) as pdf:
             text = "\n".join(p.extract_text() or "" for p in pdf.pages)
-            return text.strip()
-    except Exception as e:
-        logger.warning(f"pdfplumber failed for {path}: {e}")
-        return ""
-
-
+            return _fix_cn_spacing(text.strip())
+    except Exception:
+        pass
+    
+    return ""
 def extract_docx(path: str) -> str:
     try:
         from docx import Document
@@ -128,8 +149,45 @@ class ResumeParser:
             return ResumeOutput(source_file=file_path)
 
         structured_data = self._llm_extract(raw_text)
+        # Normalize: if _rule_extract put phone/email at top level, move into contact_info
+        if not structured_data.get("contact_info"):
+            structured_data["contact_info"] = {}
+        ci = structured_data["contact_info"]
+        for field in ("email", "phone", "wechat", "location"):
+            if structured_data.get(field) and not ci.get(field):
+                ci[field] = structured_data.pop(field)
         ats = self._compute_ats(raw_text, structured_data)
         structured_data["raw_text"] = raw_text[:2000]
+        # Post-process: compute years_experience from work_experience if missing
+        if not structured_data.get("years_experience") or structured_data.get("years_experience", 0) == 0:
+            work = structured_data.get("work_experience", [])
+            if isinstance(work, list) and work:
+                total_years = self._compute_years_from_work(work)
+                if total_years > 0:
+                    structured_data["years_experience"] = total_years
+        
+        # Post-process: try extracting name from raw_text if missing
+        if not structured_data.get("candidate_name"):
+            # Scan first 60 lines for Chinese name patterns
+            import re as _re2
+            for line in raw_text.split(chr(10))[:60]:
+                line = line.strip()
+                if not line or len(line) > 100:
+                    continue
+                # Skip section headers
+                skip = {"简历","Resume","RESUME","个人简历","求职","校园经历","技能特长",
+                        "获奖情况","所获荣誉","教育背景","科研经历","竞赛经历","项目经历",
+                        "实习经历","工作经历","专业技能","自我评价","基本信息"}
+                if any(w in line for w in skip):
+                    continue
+                # Try: "张三 电话: 138..." or "张三 | 邮箱"
+                cn = _re2.findall(r'[一-龥]{2,4}', line)
+                if cn:
+                    # Skip if this looks like a role title (too many chars + contains title keywords)
+                    title_kw = {"工程师","经理","实习生","学生","助理","专员","主管","总监","架构师"}
+                    if len(cn) >= 2 and cn[0] not in title_kw and len(line) < 100:
+                        structured_data["candidate_name"] = cn[0]
+                        break
         structured_data["source_file"] = file_path
         structured_data["ats_score"] = ats
 
@@ -162,6 +220,39 @@ class ResumeParser:
             logger.error(f"LLM extraction failed: {e}")
             reset_llm()
             return {}
+
+
+    @staticmethod
+    def _compute_years_from_work(work):
+        """Compute total years from work_experience start_date/end_date"""
+        from datetime import datetime
+        total = 0.0
+        now = datetime.now()
+        for w in work:
+            try:
+                start_str = w.get("start_date", "") or ""
+                end_str = w.get("end_date", "") or w.get("end", "") or ""
+                if not start_str:
+                    continue
+                nums = re.findall(r"(\d{4})[\-./]?(\d{1,2})?", start_str)
+                if not nums:
+                    continue
+                y, m = int(nums[0][0]), int(nums[0][1]) if nums[0][1] else 1
+                start_dt = datetime(y, m, 1)
+                if end_str and end_str.lower() not in ("\u81f3\u4eca", "present", "current", "now"):
+                    nums2 = re.findall(r"(\d{4})[\-./]?(\d{1,2})?", end_str)
+                    if nums2:
+                        ey, em = int(nums2[0][0]), int(nums2[0][1]) if nums2[0][1] else 12
+                        end_dt = datetime(ey, em, 1)
+                    else:
+                        end_dt = now
+                else:
+                    end_dt = now
+                years = (end_dt - start_dt).days / 365.25
+                total += max(0, years)
+            except Exception:
+                continue
+        return int(round(total))
 
     def _compute_ats(self, raw_text: str, structured: dict) -> float:
         """猎头视角 ATS 评分 — 更接近真实人才评估的分布。
@@ -341,27 +432,28 @@ class ResumeParser:
         lines = text.split('\n')
         text_lower = text.lower()
 
-        # Name: first non-title line with 2-4 Chinese chars
-        skip_kw = ['简历', 'resume', '求职', 'email', '@', 'http', 'tel', 'phone',
-                   '技能', '专业技能', '核心优势', '工作经验', '项目经验', '教育背景',
-                   '自我评价', '工作经历', '个人简介', '意向', '求职意向', '基本信息',
-                   '期望薪资', '到岗时间', '个人作品', '关于我', '简介']
+      # Name: extract Chinese name from ANY format (supports "I'M HULU 胡璐" / "John 张三")
+        skip_kw = ['\u7b80\u5386', 'resume', '\u6c42\u804c', 'email', '@', 'http', 'tel', 'phone',
+                   '\u6280\u80fd', '\u4e13\u4e1a\u6280\u80fd', '\u6838\u5fc3\u4f18\u52bf', '\u5de5\u4f5c\u7ecf\u9a8c', '\u9879\u76ee\u7ecf\u9a8c', '\u6559\u80b2\u80cc\u666f',
+                   '\u81ea\u6211\u8bc4\u4ef7', '\u5de5\u4f5c\u7ecf\u5386', '\u4e2a\u4eba\u7b80\u4ecb', '\u610f\u5411', '\u6c42\u804c\u610f\u5411', '\u57fa\u672c\u4fe1\u606f',
+                   '\u671f\u671b\u85aa\u8d44', '\u5230\u5c97\u65f6\u95f4', '\u4e2a\u4eba\u4f5c\u54c1', '\u5173\u4e8e\u6211', '\u7b80\u4ecb']
         for line in lines[:15]:
             line = line.strip()
             if not line:
                 continue
             if any(kw in line for kw in skip_kw):
                 continue
-            name_chars = re.findall(r'[\u4e00-\u9fa5]', line)
-            if 2 <= len(name_chars) <= 4 and len(name_chars) >= len(line.replace(' ', '')) * 0.5:
-                if len(line.replace(' ', '')) <= 6:
-                    result['candidate_name'] = line.strip()
-                    break
+            # \u4f18\u5148\u4ece\u6df7\u5408\u683c\u5f0f\u4e2d\u63d0\u53d6\u4e2d\u6587\u540d (\u5982 "I\'M HULU \u80e1\u7490" \u2192 "\u80e1\u7490")
+            cn = re.findall(r'[\u4e00-\u9fa5]{2,4}', line)
+            if cn:
+                result['candidate_name'] = cn[0]
+                break
+            # \u7eaf\u82f1\u6587\u540d\u56de\u9000 (only if no Chinese found in this line)
             en_match = re.match(r'^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?$', line.strip())
             if en_match:
                 result['candidate_name'] = line.strip()
                 break
-        
+
         # Fallback: try extracting from lines with 2-4 pure Chinese chars
         if not result['candidate_name']:
             # Extended noise keywords that should NEVER be a name

@@ -29,3 +29,7 @@ api_router.include_router(feedback_router, prefix="/api")          # /api/feedba
 api_router.include_router(analytics_router, prefix="/api")         # /api/analytics/*
 api_router.include_router(tracking_router, prefix="/api")          # /api/tracking/event, /api/tracking/batch, /api/tracking/stats
 api_router.include_router(messages_router, prefix="/api")          # /api/messages, /api/messages/*
+
+# Admin monitoring
+from app.api.admin import router as admin_router
+api_router.include_router(admin_router, prefix="/api")

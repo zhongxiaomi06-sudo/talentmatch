@@ -44,14 +44,14 @@ def load_from_rds(limit=60000):
         try:
             for s in json.loads(skills_json if skills_json else "[]"):
                 skill_set.add(s.lower().strip())
-        except (json.JSONDecodeError, TypeError):
+        except:
             pass
         
         job_skill_set = set()
         try:
             for s in json.loads(jskills_json if jskills_json else "[]"):
                 job_skill_set.add(s.lower().strip())
-        except (json.JSONDecodeError, TypeError):
+        except:
             pass
         
         # 特征工程

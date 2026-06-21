@@ -29,6 +29,9 @@ class ResumePipeline:
         try:
             result = self.parser.parse_file(file_path)
             data = result.model_dump()
+            # 映射 LLM 返回的 candidate_name → name
+            if not data.get("name") and data.get("candidate_name"):
+                data["name"] = data["candidate_name"]
             data["owner_id"] = owner_id
             cid = self.storage.save_candidate(data)
 
