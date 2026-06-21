@@ -123,7 +123,8 @@ async def get_candidate(candidate_id: str):
 
 @router.get("/candidates/search/{query}")
 async def search_candidates(query: str, limit: int = 10):
-    return get_storage().search_candidates(query, limit)
+    results = get_storage().search_candidates(query, limit)
+    return {"items": results, "total": len(results)}
 
 
 @router.put("/candidates/{candidate_id}")
