@@ -1,91 +1,65 @@
 #!/usr/bin/env bash
-# ==============================================================
-# 猎头简历智能解析系统 v6 · 一键部署脚本
-# 目标服务器: 47.110.93.137 (阿里云 ECS) → yorkteam.cn
-# 使用方法: ./deploy.sh
-# 要求: 先在前端目录 npm run build
-# ==============================================================
+# TalentMatch · 一键部署
 set -e
 
 SERVER="root@47.110.93.137"
 REMOTE_DIR="/opt/recruit-bot-v5"
-LOCAL_SRC="/Users/ashley/Documents/简历的工作信息/recruit-system"
-SSH_KEY="/Users/ashley/Documents/简历的工作信息/rsa"
+LOCAL_SRC="/Users/ashley/Documents/简历的工作信息/talentmatch"
+SSH_KEY="$HOME/.ssh/id_ed25519"
 SSH_OPTS="-o StrictHostKeyChecking=no -i $SSH_KEY"
 TIMESTAMP=$(date +%Y%m%d-%H%M%S)
 
-echo "🚀 TalentMatch v6 · 部署脚本 (${TIMESTAMP})"
+echo "🚀 TalentMatch 部署 (${TIMESTAMP}) → ${SERVER}"
 
 # Step 1: 构建前端
-echo ""
-echo "📦 Step 1: 构建前端..."
-cd $LOCAL_SRC/frontend/react-app
-npx vite build 2>&1 | tail -3
+if [ -d "$LOCAL_SRC/frontend/react-app" ]; then
+    echo "📦 构建前端..."
+    cd "$LOCAL_SRC/frontend/react-app"
+    npx vite build 2>&1 | tail -3 || echo "⚠️ 前端构建跳过"
+fi
 
-# Step 2: 构建后端部署包 (不含 large dirs)
-echo ""
-echo "📦 Step 2: 打包后端代码..."
-cd $LOCAL_SRC
-tar czf /tmp/recruit-deploy-${TIMESTAMP}.tar.gz \
-  --exclude='__pycache__' \
-  --exclude='.venv' \
-  --exclude='venv' \
-  --exclude='node_modules' \
-  --exclude='.git' \
-  --exclude='*.bak' \
-  --exclude='*.bak2' \
-  --exclude='._*' \
-  --exclude='.DS_Store' \
-  --exclude='data/chromadb' \
-  --exclude='training/*.pkl' \
-  --exclude='training/*.csv' \
-  --exclude='training/*.json' \
-  bot/ matching/ storage/ agents/ app/ pipelines/ resume_parser/ job_parser/ \
-  tracking/ notify/ data_collection/ training/ scripts/ tests/ main.py
+# Step 2: 打包后端
+echo "📦 打包..."
+cd "$LOCAL_SRC"
+tar czf "/tmp/recruit-deploy-${TIMESTAMP}.tar.gz" \
+  --exclude='__pycache__' --exclude='.venv' --exclude='venv' \
+  --exclude='node_modules' --exclude='.git' --exclude='*.bak' \
+  --exclude='.DS_Store' --exclude='data/chromadb' --exclude='data/sqlite' \
+  --exclude='frontend/react-app/node_modules' \
+  --exclude='frontend/react-dist' \
+  --exclude='AGENTS.md' --exclude='verify.sh' --exclude='conflict-check.sh' --exclude='deploy.sh' \
+  --exclude='docs' --exclude='*.tar.gz' \
+  . 2>/dev/null
 
-# Step 3: 上传到服务器
-echo ""
-echo "📤 Step 3: 上传到服务器..."
-scp $SSH_OPTS /tmp/recruit-deploy-${TIMESTAMP}.tar.gz $SERVER:$REMOTE_DIR/
-scp $SSH_OPTS -r $LOCAL_SRC/frontend/react-app/dist $SERVER:$REMOTE_DIR/frontend/react-dist.new
+# Step 3: 上传
+echo "📤 上传..."
+scp $SSH_OPTS "/tmp/recruit-deploy-${TIMESTAMP}.tar.gz" "$SERVER:$REMOTE_DIR/"
 
-# Step 4: 服务器上解压并部署
-echo ""
-echo "🔄 Step 4: 部署到服务器..."
-ssh $SSH_OPTS $SERVER "
+# Step 4: 服务器端解压+重启
+echo "🔄 部署..."
+ssh $SSH_OPTS "$SERVER" "
   cd $REMOTE_DIR
-  
-  # 备份旧代码
-  [ -f main.py ] && cp main.py main.py.\${TIMESTAMP}.bak || true
-  
-  # 解压新代码 (保留 data/ 和 .env)
-  tar xzf recruit-deploy-\${TIMESTAMP}.tar.gz --overwrite
-  
-  # 替换前端
-  rm -rf frontend/react-dist
-  mv frontend/react-dist.new frontend/react-dist
-  
-  # 修复权限
-  find frontend/react-dist -name '._*' -type f -delete 2>/dev/null || true
-  
-  # 重启服务
+  cp main.py main.py.bak.${TIMESTAMP} 2>/dev/null || true
+  tar xzf recruit-deploy-${TIMESTAMP}.tar.gz 2>/dev/null
+  find . -type d -name __pycache__ -not -path '*/venv/*' -exec rm -rf {} + 2>/dev/null
+  find . -name '*.pyc' -not -path '*/venv/*' -delete 2>/dev/null
   systemctl restart recruit-bot
   sleep 2
 "
 
-# Step 5: 验证
-echo ""
-echo "✅ Step 5: 验证部署..."
-sleep 2
-HTTP_CODE=$(ssh $SSH_OPTS $SERVER "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8878/health")
-HEALTH=$(ssh $SSH_OPTS $SERVER "curl -s http://127.0.0.1:8878/health")
-echo "  Health: $HTTP_CODE — $HEALTH"
+# Step 5: 上传前端（如果构建了）
+if [ -d "$LOCAL_SRC/frontend/react-app/dist" ]; then
+    echo "🎨 部署前端..."
+    rsync -avz --delete -e "ssh $SSH_OPTS" \
+      "$LOCAL_SRC/frontend/react-app/dist/" \
+      "$SERVER:$REMOTE_DIR/frontend/react-dist/" 2>&1 | tail -1
+    ssh $SSH_OPTS "$SERVER" "nginx -s reload" 2>/dev/null || true
+fi
 
-# Git tag
-cd $LOCAL_SRC
-git tag -f "deploy-${TIMESTAMP}" 2>/dev/null || true
+# Step 6: 验证
+echo "✅ 验证..."
+HTTP=$(ssh $SSH_OPTS "$SERVER" "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8878/health")
+echo "  Health: $HTTP"
 
-echo ""
-echo "🎉 部署完成! (deploy-${TIMESTAMP})"
-echo "  URL: https://yorkteam.cn"
-echo "  API: http://127.0.0.1:8878"
+rm -f "/tmp/recruit-deploy-${TIMESTAMP}.tar.gz"
+echo "🎉 完成"

@@ -6,13 +6,10 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from loguru import logger
 from storage import get_storage
-from matching.engine import MatchEngine
-from matching.hybrid_engine import HybridEngine
+from matching.unified_engine import UnifiedMatchEngine, candidate_from_storage, job_from_storage
 
 router = APIRouter(tags=["match"])
-
-# Hybrid engine (规则 0.6 + ML 0.4)
-_engine = HybridEngine()
+_engine = UnifiedMatchEngine()
 
 COMMON_TECH_SKILLS = [
     'Python', 'Java', 'React', 'SQL', 'PyTorch', 'TensorFlow', 'Spring',
@@ -83,24 +80,24 @@ def _build_job(jd_text: str, found: list, title: str = "") -> dict:
 
 def _score_one(engine, full: dict, job: dict):
     """对单个候选人打分并返回结构化结果"""
-    ms = engine.compute(full, job)
+    cv = candidate_from_storage(full)
+    jv = job_from_storage(job)
+    result = engine.compute_match(cv, jv)
+    dim_map = {d.name: d.score for d in result.dimensions}
     return {
         "candidate_id": full.get("id", ""),
-        "candidate_name": full.get("name", "未知"),
+        "candidate_name": result.candidate_name or full.get("name", "未知"),
         "current_role": full.get("current_role", ""),
         "current_company": full.get("current_company", ""),
         "years_experience": full.get("years_experience", 0),
-        "overall_score": round(ms.overall_score, 3),
-        "skill_score": round(ms.skill_score, 3),
-        "experience_score": round(ms.experience_score, 3),
-        "education_score": round(ms.education_score, 3),
-        "matched_skills": ms.matched_skills,
-        "missing_skills": ms.missing_skills,
-        "strengths": ms.strengths,
-        "gaps": ms.gaps,
-        "reasoning": ms.reasoning,
-        "explanation": ms.explanation,
-        "recommendation": ms.recommendation,
+        "overall_score": round(result.overall_score, 3),
+        "skill_score": round(dim_map.get("skill_match", 0.5), 3),
+        "experience_score": round(dim_map.get("experience", 0.5), 3),
+        "education_score": round(dim_map.get("education", 0.5), 3),
+        "matched_skills": result.matched_skills,
+        "missing_skills": result.missing_skills,
+        "recommendation": result.recommendation,
+        "explanation": result.explanation,
     }
 
 
@@ -199,7 +196,10 @@ async def explain_match(candidate_id: str, jd_text: str = ""):
         }
     found = _extract_skills(jd_text)
     job = _build_job(jd_text, found, "JD解释")
-    ms = _engine.compute(full, job)
+    cv = candidate_from_storage(full)
+    jv = job_from_storage(job)
+    result = _engine.compute_match(cv, jv)
+    ms = result
     return {
         "candidate_id": candidate_id,
         "candidate_name": full.get("name", "未知"),
