@@ -133,7 +133,6 @@ class MatchScorerAgent(BaseAgent):
         """Fast rule-based scoring — ported from v5 MatchEngine.compute_match()"""
         from matching.unified_engine import UnifiedMatchEngine, candidate_from_storage, job_from_storage
         engine = UnifiedMatchEngine()
-        # Convert agent models for unified engine
         cand_dict = candidate.model_dump()
         job_dict = {
             "title": job.title,

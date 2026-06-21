@@ -54,6 +54,11 @@ class MatchEngine:
         else:
             reasoning_parts.insert(0, f"{name}与{title}匹配度偏低")
 
+        # "三好标准" 三好打分：学历好 + 公司好 + 稳定性好
+        education_score = self._compute_education_score(candidate)
+        stability_score = round(result.scores.get("stability", 0.65), 3)
+        company_score = round(result.scores.get("company", 0), 3)
+
         return MatchScore(
             candidate_id=candidate.get("id", ""),
             candidate_name=candidate.get("name", candidate.get("candidate_name", "")),
@@ -62,9 +67,9 @@ class MatchEngine:
             overall_score=round(result.final_score, 3),
             skill_score=round(result.scores.get("skill", 0), 3),
             experience_score=round(result.scores.get("experience", 0), 3),
-            education_score=0.7,
-            project_score=0.5,
-            signal_score=round(result.scores.get("company", 0), 3),
+            education_score=round(education_score, 3),
+            project_score=round(stability_score, 3),  # project_score 槽位复用为稳定性分
+            signal_score=round(company_score, 3),
             matched_skills=all_matched,
             missing_skills=all_missing,
             strengths=all_matched[:5],
@@ -72,6 +77,46 @@ class MatchEngine:
             reasoning="；".join(filter(None, reasoning_parts)),
             recommendation=result.recommendation,
         )
+
+    def _compute_education_score(self, candidate: dict) -> float:
+        """三好标准·学历好 — 根据教育背景动态打分"""
+        import json
+        edu = candidate.get("education", [])
+        if isinstance(edu, str):
+            try:
+                edu = json.loads(edu)
+            except Exception:
+                edu = []
+        if not edu or not isinstance(edu, list):
+            return 0.5  # 无学历信息 → 中性分
+
+        edu_text = " ".join(
+            str(e) if isinstance(e, str) else " ".join(str(v) for v in e.values())
+            for e in edu
+        ).lower()
+
+        # 层级加分
+        score = 0.55  # baseline
+        if any(k in edu_text for k in ("博士", "phd", "doctor")):
+            score += 0.15
+        if any(k in edu_text for k in ("硕士", "master", "ms ", "m.s.", "mba")):
+            score += 0.10
+        if any(k in edu_text for k in ("学士", "本科", "bachelor", "bs ", "b.s.", "b.a.")):
+            score += 0.05
+
+        # 学校档次加分 (国内顶尖)
+        top_cn = ("清华", "北大", "浙江大学", "上海交大", "复旦", "南京大学", "中科大", "哈工大", "西安交大", "华中科大", "武汉大学", "中山大学", "中国人民大学", "同济", "北航", "北理工", "南开", "天津大学", "东南大学", "电子科大")
+        if any(k in edu_text for k in top_cn):
+            score += 0.12
+        elif any(k in edu_text for k in ("985", "211")):
+            score += 0.08
+
+        # 海外顶尖
+        top_ww = ("qs前50", "qs top 50", "常春藤", "ivy", "mit", "stanford", "harvard", "oxford", "cambridge", "berkeley", "cmu", "princeton", "yale", "columbia", "eth", "imperial")
+        if any(k in edu_text for k in top_ww):
+            score += 0.15
+
+        return min(score, 1.0)
 
     def reload_rules(self):
         reload_configs()

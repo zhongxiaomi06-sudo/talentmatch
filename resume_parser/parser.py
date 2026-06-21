@@ -8,7 +8,7 @@ from typing import Optional
 from loguru import logger
 
 from .models import ResumeOutput
-from .llm_utils import get_llm_client as get_llm, get_llm_client as reset_llm
+from .llm_utils import get_llm, reset_llm
 
 # ── Text extraction ──────────────────────────────────────
 

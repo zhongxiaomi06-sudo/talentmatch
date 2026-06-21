@@ -135,7 +135,7 @@ class SqliteBackend(StorageBackend):
             );
             -- FTS5
             CREATE VIRTUAL TABLE IF NOT EXISTS candidates_fts USING fts5(
-                name, current_role, current_company, skills, summary, raw_text, content='candidates', content_rowid='rowid'
+                name, current_role, current_company, skills, summary, content='candidates', content_rowid='rowid'
             );
             -- Indexes
             CREATE INDEX IF NOT EXISTS idx_candidates_name ON candidates(name);
@@ -173,13 +173,11 @@ class SqliteBackend(StorageBackend):
         data["id"] = cid
         data["updated_at"] = datetime.now().isoformat()
 
-        for field in ("skills", "education", "work_experience", "projects", "highlights", 
-                        "industry_tags", "tags", "contact_notes", "career_stability", "tech_depth"):
+        for field in ("skills", "education", "work_experience", "projects", "highlights", "industry_tags"):
             if isinstance(data.get(field), (list, dict)):
                 data[field] = json.dumps(data[field], ensure_ascii=False)
-        for field in ("skills_classified",):
-            if isinstance(data.get(field), (list, dict)):
-                data[field] = json.dumps(data[field], ensure_ascii=False)
+        if isinstance(data.get("skills_classified"), dict):
+            data["skills_classified"] = json.dumps(data["skills_classified"], ensure_ascii=False)
 
         salary = data.pop("salary_signal", {})
         if isinstance(salary, dict):
@@ -191,11 +189,8 @@ class SqliteBackend(StorageBackend):
             "years_experience", "skills", "skills_classified", "education",
             "work_experience", "projects", "summary", "highlights",
             "career_stability", "tech_depth", "industry_tags", "role_level",
-            "role_type", "ats_score", "salary_current", "salary_expected", "source_file",
-            "raw_text", "owner_id", "source", "implicit_score",
-            "location", "company_tier", "tags", "contact_notes",
-            "last_contacted_at", "salary_expectation_low", "salary_expectation_high",
-            "created_at", "updated_at",
+            "ats_score", "salary_current", "salary_expected", "source_file",
+            "raw_text", "owner_id", "created_at", "updated_at",
         }
         data = {k: v for k, v in data.items() if k in valid_cols}
 
@@ -207,57 +202,6 @@ class SqliteBackend(StorageBackend):
             conn.execute(f"UPDATE candidates SET {sets} WHERE id=?", vals + [cid])
         else:
             data.setdefault("created_at", datetime.now().isoformat())
-            data.setdefault("owner_id", "")  # will be set by API if user authed
-        
-        # ── 自动行业分类 ──
-        if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
-            try:
-                from matching.industry_classifier import enrich_with_llm
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                tags = enrich_with_llm(
-                    current_company=data.get("current_company", ""),
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                    summary=data.get("summary", ""),
-                )
-                if tags:
-                    data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
-            except ImportError:
-                pass  # classifier not available
-        
-        # ── Baseline ATS score ──
-        if not data.get("ats_score") or data["ats_score"] == 0:
-            try:
-                from matching.baseline_scorer import compute_baseline_score
-                baseline = compute_baseline_score(data)
-                if baseline > 0:
-                    data["ats_score"] = baseline
-            except ImportError:
-                pass  # scorer not available
-        
-        # ── Auto role classification ──
-        if not data.get("role_type") or data["role_type"] in ("", "未分类"):
-            try:
-                from matching.role_classifier import classify_role
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                role_type = classify_role(
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                )
-                if role_type and role_type != "其他":
-                    data["role_type"] = role_type
-            except ImportError:
-                pass  # classifier not available
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO candidates ({cols}) VALUES ({placeholders})", list(data.values()))
@@ -286,11 +230,10 @@ class SqliteBackend(StorageBackend):
             fts_query = " OR ".join(f'"{w}"' for w in query.split() if w.strip())
             if fts_query:
                 rows = conn.execute(
-                    """SELECT c.*, bm25(candidates_fts, 0, 5.0, 3.0, 3.0, 2.0, 1.0, 1.0) as relevance
-                       FROM candidates_fts f
+                    """SELECT c.* FROM candidates_fts f
                        JOIN candidates c ON c.rowid = f.rowid
                        WHERE candidates_fts MATCH ?
-                       ORDER BY relevance LIMIT ?""",
+                       ORDER BY rank LIMIT ?""",
                     (fts_query, limit)
                 ).fetchall()
                 if rows:
@@ -299,23 +242,15 @@ class SqliteBackend(StorageBackend):
         except Exception:
             pass
 
-        # fallback to LIKE
+        # fallback to LIKE — 全文搜索 name/company/role/skills/summary + raw_text (PDF全文)
         like = f"%{query}%"
         rows = conn.execute(
             """SELECT * FROM candidates
                WHERE name LIKE ? OR current_company LIKE ? OR skills LIKE ?
                OR summary LIKE ? OR current_role LIKE ? OR raw_text LIKE ?
-               OR location LIKE ?
-               ORDER BY 
-                 CASE WHEN name LIKE ? THEN 4
-                      WHEN current_role LIKE ? THEN 3
-                      WHEN current_company LIKE ? THEN 3
-                      WHEN skills LIKE ? THEN 2
-                      WHEN summary LIKE ? THEN 1
-                      ELSE 0 END DESC,
-                 created_at DESC LIMIT ?""",
-            (like, like, like, like, like, like, like,
-             like, like, like, like, like, limit)
+               OR education LIKE ? OR work_experience LIKE ?
+               ORDER BY created_at DESC LIMIT ?""",
+            (like, like, like, like, like, like, like, like, limit)
         ).fetchall()
         conn.close()
         return [self._row_to_dict(r) for r in rows]
@@ -368,8 +303,7 @@ class SqliteBackend(StorageBackend):
             "description", "required_skills", "preferred_skills",
             "min_years_experience", "max_years_experience", "education",
             "salary_range", "industry", "urgency", "status",
-            "owner_id", "source", "source_url",
-            "industry_tags", "role_type", "created_at", "updated_at",
+            "owner_id", "source_url", "created_at", "updated_at",
         }
         data = {k: v for k, v in data.items() if k in valid_cols}
 
@@ -381,60 +315,6 @@ class SqliteBackend(StorageBackend):
             conn.execute(f"UPDATE jobs SET {sets} WHERE id=?", vals + [jid])
         else:
             data.setdefault("created_at", datetime.now().isoformat())
-            data.setdefault("owner_id", "")  # will be set by API if user authed
-        
-        # ── 自动行业分类 ──
-        if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
-            try:
-                from matching.industry_classifier import enrich_with_llm
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                tags = enrich_with_llm(
-                    current_company=data.get("current_company", ""),
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                    summary=data.get("summary", ""),
-                )
-                if tags:
-                    data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
-            except ImportError:
-                pass  # classifier not available
-        
-        # ── Baseline ATS score ──
-        if not data.get("ats_score") or data["ats_score"] == 0:
-            try:
-                from matching.baseline_scorer import compute_baseline_score
-                baseline = compute_baseline_score(data)
-                if baseline > 0:
-                    data["ats_score"] = baseline
-            except ImportError:
-                pass  # scorer not available
-        
-        # ── Auto role classification ──
-        if not data.get("role_type") or data["role_type"] in ("", "未分类"):
-            try:
-                from matching.role_classifier import classify_role
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                role_type = classify_role(
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                )
-                if role_type and role_type != "其他":
-                    data["role_type"] = role_type
-            except ImportError:
-                pass  # classifier not available
-
-        # ── Insert new job ──
-        if not existing:
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO jobs ({cols}) VALUES ({placeholders})", list(data.values()))
@@ -448,16 +328,16 @@ class SqliteBackend(StorageBackend):
         conn.close()
         return self._row_to_dict(row) if row else None
 
-    def list_jobs(self, status: str = "active", limit: int = 50, offset: int = 0) -> List[dict]:
+    def list_jobs(self, status: str = "active", limit: int = 50) -> List[dict]:
         conn = self._get_conn()
         if status == "all":
             rows = conn.execute(
-                "SELECT * FROM jobs ORDER BY created_at DESC LIMIT ? OFFSET ?", (limit, offset)
+                "SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?", (limit,)
             ).fetchall()
         else:
             rows = conn.execute(
-                "SELECT * FROM jobs WHERE status=? ORDER BY created_at DESC LIMIT ? OFFSET ?",
-                (status, limit, offset)
+                "SELECT * FROM jobs WHERE status=? ORDER BY created_at DESC LIMIT ?",
+                (status, limit)
             ).fetchall()
         conn.close()
         return [self._row_to_dict(r) for r in rows]
@@ -560,14 +440,12 @@ class SqliteBackend(StorageBackend):
     # ══════════════════════════════════════════════════════
 
     def save_feedback(self, entity_type: str, entity_id: str, feedback_type: str,
-                      feedback_text: str = "", user_id: str = "", reason_tags: list = None) -> str:
-        import json as _json
+                      feedback_text: str = "", user_id: str = "") -> str:
         fid = str(uuid.uuid4())
         conn = self._get_conn()
-        tags_json = _json.dumps(reason_tags or [], ensure_ascii=False)
         conn.execute(
-            "INSERT INTO feedback (id, entity_type, entity_id, feedback_type, feedback_text, user_id, reason_tags) VALUES (?,?,?,?,?,?,?)",
-            (fid, entity_type, entity_id, feedback_type, feedback_text, user_id, tags_json)
+            "INSERT INTO feedback (id, entity_type, entity_id, feedback_type, feedback_text, user_id) VALUES (?,?,?,?,?,?)",
+            (fid, entity_type, entity_id, feedback_type, feedback_text, user_id)
         )
         conn.commit()
         conn.close()
@@ -588,57 +466,6 @@ class SqliteBackend(StorageBackend):
             conn.execute(f"UPDATE interview_plans SET {sets} WHERE id=?", vals + [iid])
         else:
             data.setdefault("created_at", datetime.now().isoformat())
-            data.setdefault("owner_id", "")  # will be set by API if user authed
-        
-        # ── 自动行业分类 ──
-        if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
-            try:
-                from matching.industry_classifier import enrich_with_llm
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                tags = enrich_with_llm(
-                    current_company=data.get("current_company", ""),
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                    summary=data.get("summary", ""),
-                )
-                if tags:
-                    data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
-            except ImportError:
-                pass  # classifier not available
-        
-        # ── Baseline ATS score ──
-        if not data.get("ats_score") or data["ats_score"] == 0:
-            try:
-                from matching.baseline_scorer import compute_baseline_score
-                baseline = compute_baseline_score(data)
-                if baseline > 0:
-                    data["ats_score"] = baseline
-            except ImportError:
-                pass  # scorer not available
-        
-        # ── Auto role classification ──
-        if not data.get("role_type") or data["role_type"] in ("", "未分类"):
-            try:
-                from matching.role_classifier import classify_role
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                role_type = classify_role(
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                )
-                if role_type and role_type != "其他":
-                    data["role_type"] = role_type
-            except ImportError:
-                pass  # classifier not available
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO interview_plans ({cols}) VALUES ({placeholders})", list(data.values()))
@@ -684,74 +511,6 @@ class SqliteBackend(StorageBackend):
         conn.close()
         return tid
 
-
-    def aggregate_implicit_signals(self) -> dict:
-        """Aggregate tracking events into implicit signals on candidate records.
-        
-        Runs every 5 minutes to:
-        1. Count track_views per candidate → update candidates._tracking
-        2. Update implicit_score on candidates table
-        3. Return stats about what was updated
-        """
-        conn = self._get_conn()
-        updated = 0
-        try:
-            # Get all tracking events aggregated by candidate
-            rows = conn.execute("""
-                SELECT entity_id,
-                       COUNT(*) as event_count,
-                       SUM(CASE WHEN event_type = 'view' THEN 1 ELSE 0 END) as view_count,
-                       SUM(CASE WHEN event_type = 'click' THEN 1 ELSE 0 END) as click_count,
-                       SUM(CASE WHEN event_type = 'dwell' THEN duration_seconds ELSE 0 END) as total_dwell,
-                       SUM(CASE WHEN event_type = 'feedback_like' THEN 1 ELSE 0 END) as like_count,
-                       SUM(CASE WHEN event_type = 'feedback_dislike' THEN 1 ELSE 0 END) as dislike_count,
-                       SUM(CASE WHEN event_type = 'star' THEN 1 ELSE 0 END) as star_count
-                FROM tracking
-                WHERE entity_type = 'candidate'
-                  AND created_at > datetime('now', '-1 day')
-                GROUP BY entity_id
-            """).fetchall()
-            
-            for row in rows:
-                entity_id = row[0]
-                tracking_data = json.dumps({
-                    "views": row[1] or 0,
-                    "view_count": row[2] or 0,
-                    "click_count": row[3] or 0,
-                    "total_dwell": round(row[4] or 0, 1),
-                    "like_count": row[5] or 0,
-                    "dislike_count": row[6] or 0,
-                    "star_count": row[7] or 0,
-                }, ensure_ascii=False)
-                
-                # Calculate implicit_score from tracking events
-                score = 0.0
-                if row[2] and row[2] > 0:  # view_count
-                    score += min(row[2] * 0.1, 1.0)
-                if row[3] and row[3] > 0:  # click_count
-                    score += min(row[3] * 0.2, 1.0)
-                if row[4] and row[4] > 0:  # total_dwell (seconds)
-                    score += min(row[4] / 60.0 * 0.1, 1.0)  # 10 min = 1.0
-                if row[5] and row[5] > 0:  # like_count
-                    score += min(row[5] * 0.5, 1.0)
-                if row[7] and row[7] > 0:  # star_count
-                    score += min(row[7] * 0.3, 1.0)
-                score = min(score, 3.0)
-                
-                conn.execute(
-                    "UPDATE candidates SET implicit_score = ? WHERE id = ?",
-                    (score, entity_id)
-                )
-                updated += 1
-            conn.commit()
-        except Exception as e:
-            logger.warning(f"aggregate_implicit_signals error: {e}")
-            conn.rollback()
-        finally:
-            conn.close()
-        
-        return {"updated": updated, "candidates_with_signals": updated}
-
     def get_stats(self) -> dict:
         conn = self._get_conn()
         candidates = conn.execute("SELECT COUNT(*) FROM candidates").fetchone()[0]
@@ -765,46 +524,3 @@ class SqliteBackend(StorageBackend):
             "matches": matches,
             "feedback": feedback_count,
         }
-
-    # ── Messages stub ──
-    def get_messages(self, user_id: str = "", limit: int = 50, offset: int = 0) -> list:
-        return []
-
-    def get_unread_count(self, user_id: str = "") -> int:
-        conn = self._get_conn()
-        try:
-            row = conn.execute("SELECT COUNT(*) FROM messages WHERE is_read=0").fetchone()
-            return row[0] if row else 0
-        except Exception:
-            return 0
-        finally:
-            conn.close()
-
-    def save_message(self, user_id: str = "", title: str = "", message_type: str = "system",
-                     content: str = "", related_type: str = "", related_id: str = "") -> str:
-        import uuid
-        mid = str(uuid.uuid4())
-        conn = self._get_conn()
-        try:
-            conn.execute(
-                """INSERT OR IGNORE INTO messages (id, user_id, title, message_type, content, related_type, related_id, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))""",
-                (mid, user_id, title, message_type, content, related_type, related_id)
-            )
-            conn.commit()
-        except Exception:
-            pass
-        finally:
-            conn.close()
-        return mid
-
-    def mark_message_read(self, message_id: str) -> bool:
-        conn = self._get_conn()
-        try:
-            conn.execute("UPDATE messages SET is_read=1 WHERE id=?", (message_id,))
-            conn.commit()
-            return True
-        except Exception:
-            return False
-        finally:
-            conn.close()

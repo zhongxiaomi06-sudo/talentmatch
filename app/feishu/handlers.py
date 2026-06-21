@@ -46,7 +46,6 @@ HELP_TEXT = """🤖 猎头简历助手 · 命令列表
 
 💬 其他:
   /feedback → 提交反馈
-  /login → 获取网页端登录验证码（绑定飞书账号）
   /help → 显示此帮助
 
 💡 提示: 直接发简历文件即可自动解析！"""
@@ -192,16 +191,6 @@ async def handle_command(feishu, text, message_id, chat_id, user_id,
                  f" (匹配分: {c.get('ats_score', 0)})"
                  for c in results]
         feishu.reply_message(message_id, f"🔍 搜索「{args}」结果:\n" + "\n".join(lines))
-
-    elif cmd == "/login":
-        try:
-            from app.api.auth_feishu import generate_verify_code
-            code = generate_verify_code(user_id)
-            msg = "🔐 网页端登录验证码\n\n您的验证码是: " + code + "\n\n请在浏览器登录页输入此验证码完成登录/绑定。\n验证码 5 分钟内有效。"
-            feishu.reply_message(message_id, msg)
-        except Exception as e:
-            logger.error(f"Login code gen failed: {e}")
-            feishu.reply_message(message_id, "⚠️ 验证码生成失败，请稍后再试")
 
     elif cmd == "/stats":
         stats = get_storage().get_stats()

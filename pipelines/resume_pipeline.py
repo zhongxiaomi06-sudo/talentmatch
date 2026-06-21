@@ -8,7 +8,7 @@ from typing import List, Optional
 from loguru import logger
 
 from resume_parser.parser import ResumeParser
-from storage import get_storage, Storage
+from storage.db import Storage
 from bot.feishu_client import FeishuClient
 
 

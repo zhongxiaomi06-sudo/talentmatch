@@ -162,6 +162,7 @@ class Storage:
             conn.execute("ALTER TABLE feedback ADD COLUMN reason_tags TEXT DEFAULT '[]'")
         except Exception:
             pass
+        conn.commit()
 
         conn.close()
         logger.info("SQLite tables initialized")
@@ -189,7 +190,7 @@ class Storage:
         valid_cols = {"id","name","email","phone","current_role","current_company","years_experience",
                       "skills","skills_classified","education","work_experience","projects","summary",
                       "highlights","career_stability","tech_depth","industry_tags","role_level",
-                      "ats_score","salary_current","salary_expected","source_file","raw_text",
+                      "ats_score","salary_current","salary_expected","source_file","source","location","raw_text",
                       "owner_id","created_at","updated_at"}
         data = {k: v for k, v in data.items() if k in valid_cols}
 
@@ -308,12 +309,18 @@ class Storage:
             return None
         return self._row_to_dict(row)
 
-    def list_jobs(self, status: str = "active", limit: int = 50) -> List[dict]:
+    def list_jobs(self, status: str = "active", limit: int = 50, offset: int = 0) -> List[dict]:
         conn = self._get_conn()
-        rows = conn.execute(
-            "SELECT * FROM jobs WHERE status=? ORDER BY created_at DESC LIMIT ?",
-            (status, limit)
-        ).fetchall()
+        if status == "all":
+            rows = conn.execute(
+                "SELECT * FROM jobs ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                (limit, offset)
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM jobs WHERE status=? ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                (status, limit, offset)
+            ).fetchall()
         conn.close()
         return [self._row_to_dict(r) for r in rows]
 
