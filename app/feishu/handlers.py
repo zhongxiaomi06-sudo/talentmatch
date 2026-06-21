@@ -11,8 +11,11 @@ from openai import OpenAI
 from app.config import settings
 from storage import get_storage
 
+import threading
+
 # Conversation context store (in-memory)
 _conversations: Dict[str, dict] = {}
+_conversations_lock = threading.Lock()
 
 AI_SYSTEM_PROMPT = """你是猎头简历助手「小猎」，帮助猎头分析简历、匹配岗位、回答招聘相关问题。
 

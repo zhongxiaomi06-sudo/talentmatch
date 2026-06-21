@@ -14,7 +14,7 @@ class SqliteBackend(StorageBackend):
     """SQLite implementation — production-ready for single-server, WAL mode"""
 
     def __init__(self, db_path: Optional[str] = None):
-        self.db_path = db_path or "/opt/recruit-bot/data/sqlite/recruit.db"
+        self.db_path = db_path or os.environ.get("DB_PATH", "/opt/recruit-bot/data/sqlite/recruit.db")
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         self._init_db()
 

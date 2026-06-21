@@ -10,11 +10,9 @@ logger = logging.getLogger(__name__)
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# RDS 配置
-os.environ.setdefault("RDS_HOST", "rm-bp12ok9so2ma3i3j7.mysql.rds.aliyuncs.com")
-os.environ.setdefault("RDS_USER", "app_bot")
-os.environ.setdefault("RDS_PASSWORD", "yorkmia2026")
-os.environ.setdefault("RDS_DATABASE", "recruit_bot")
+# RDS 配置 (from environment variables — set via .env or export)
+for _key in ("RDS_HOST", "RDS_USER", "RDS_PASSWORD", "RDS_DATABASE"):
+    os.environ.setdefault(_key, "")
 
 
 def load_from_rds(limit=60000):
@@ -44,14 +42,14 @@ def load_from_rds(limit=60000):
         try:
             for s in json.loads(skills_json if skills_json else "[]"):
                 skill_set.add(s.lower().strip())
-        except:
+        except (json.JSONDecodeError, TypeError):
             pass
         
         job_skill_set = set()
         try:
             for s in json.loads(jskills_json if jskills_json else "[]"):
                 job_skill_set.add(s.lower().strip())
-        except:
+        except (json.JSONDecodeError, TypeError):
             pass
         
         # 特征工程
@@ -206,19 +204,16 @@ def train_xgboost(X, y):
 
 def integrate_model(model_path, metrics):
     """将模型集成到匹配引擎"""
-    from matching.engine import MatchEngine
-    from matching.rules.base import RuleResult
+    from matching.unified_engine import UnifiedMatchEngine
     
     logger.info("集成 MLScoringRule 到匹配引擎...")
-    engine = MatchEngine.default_engine()
-    
-    # 看当前规则
-    rules_info = [{"name": r.name, "weight": r.weight} for r in engine.rules]
-    logger.info(f"当前引擎规则 ({len(rules_info)} 条):")
-    for r in rules_info:
-        logger.info(f"  {r['name']}: weight={r['weight']}")
-    
-    total_weight = sum(r['weight'] for r in rules_info)
+    engine = UnifiedMatchEngine()
+
+    logger.info(f"当前权重 ({len(engine.weights)} 维度):")
+    for k, v in engine.weights.items():
+        logger.info(f"  {k}: weight={v:.3f}")
+
+    total_weight = sum(engine.weights.values())
     logger.info(f"  权重总和: {total_weight:.2f}")
     
     logger.info("\n✅ 模型集成就绪！重启服务即可生效:")

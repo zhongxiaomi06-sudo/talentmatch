@@ -21,6 +21,7 @@ tracking/aggregator.py — 隐式反馈聚合引擎
 """
 from __future__ import annotations
 import json
+import os
 import time
 import sqlite3
 import threading
@@ -164,7 +165,7 @@ class TrackingAggregator:
 
 
 # ── 手动触发（用于调试/测试）──────────────────────────
-def run_once(db_path: str = "/opt/recruit-bot-v5/data/sqlite/recruit.db"):
+def run_once(db_path: str = os.environ.get("DB_PATH", "/opt/recruit-bot-v5/data/sqlite/recruit.db")):
     agg = TrackingAggregator(db_path, interval_seconds=0)
     agg.aggregate()
     logger.info("Manual aggregation complete")

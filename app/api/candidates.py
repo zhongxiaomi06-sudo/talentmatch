@@ -185,7 +185,7 @@ async def batch_classify_candidates():
         if skills_raw:
             try:
                 skills = json.loads(skills_raw) if isinstance(skills_raw, str) else skills_raw
-            except:
+            except (json.JSONDecodeError, TypeError):
                 pass
         rt = classify_role(current_role=role or "", skills=skills or [])
         if rt:

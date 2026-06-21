@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 DB_PATH = os.environ.get(
     "DB_PATH",
-    "/opt/recruit-bot-v5/data/sqlite/recruit.db"
+    os.environ.get("DEPLOY_PATH", "/opt/talentmatch") + "/data/sqlite/recruit.db"
 )
 
 MIGRATIONS = [

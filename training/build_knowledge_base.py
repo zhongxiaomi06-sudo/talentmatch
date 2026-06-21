@@ -204,9 +204,9 @@ class KnowledgeBaseBuilder:
 
         # 尝试写入 RDS
         try:
-            os.environ["RDS_HOST"] = "rm-bp12ok9so2ma3i3j7.mysql.rds.aliyuncs.com"
-            os.environ["RDS_USER"] = "app_bot"
-            os.environ["RDS_PASSWORD"] = "yorkmia2026"
+            os.environ["RDS_HOST"] = ""
+            os.environ["RDS_USER"] = ""
+            os.environ["RDS_PASSWORD"] = ""
             os.environ["RDS_DATABASE"] = "recruit_bot"
             
             from storage.aliyun_rds import AliyunRDS
@@ -310,9 +310,9 @@ class KnowledgeBaseBuilder:
             self.load_resume_data()
         
         try:
-            os.environ["RDS_HOST"] = "rm-bp12ok9so2ma3i3j7.mysql.rds.aliyuncs.com"
-            os.environ["RDS_USER"] = "app_bot"
-            os.environ["RDS_PASSWORD"] = "yorkmia2026"
+            os.environ["RDS_HOST"] = ""
+            os.environ["RDS_USER"] = ""
+            os.environ["RDS_PASSWORD"] = ""
             os.environ["RDS_DATABASE"] = "recruit_bot"
             
             from storage.aliyun_rds import AliyunRDS

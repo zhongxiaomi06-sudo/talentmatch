@@ -120,6 +120,7 @@ class Storage:
                 entity_id TEXT NOT NULL,
                 feedback_type TEXT NOT NULL,
                 feedback_text TEXT DEFAULT '',
+                reason_tags TEXT DEFAULT '[]',
                 user_id TEXT DEFAULT '',
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP
             );
@@ -149,33 +150,18 @@ class Storage:
             CREATE INDEX IF NOT EXISTS idx_matches_score ON matches(overall_score);
         """)
         conn.commit()
-        # Migration: add new columns to matches table
-        try:
-            conn.execute("ALTER TABLE matches ADD COLUMN candidate_name TEXT DEFAULT ''")
-        except Exception:
-            pass
-        try:
-            conn.execute("ALTER TABLE matches ADD COLUMN job_title TEXT DEFAULT ''")
-        except Exception:
-            pass
-        try:
-            conn.execute("ALTER TABLE matches ADD COLUMN company TEXT DEFAULT ''")
-        except Exception:
-            pass
-        conn.commit()        # Migration: add new columns to matches table  
-        try:
-            conn.execute("ALTER TABLE matches ADD COLUMN candidate_name TEXT DEFAULT ''")
-        except Exception:
-            pass
-        try:
-            conn.execute("ALTER TABLE matches ADD COLUMN job_title TEXT DEFAULT ''")
-        except Exception:
-            pass
-        try:
-            conn.execute("ALTER TABLE matches ADD COLUMN company TEXT DEFAULT ''")
-        except Exception:
-            pass
+        # Migration: add missing columns to matches table
+        for col in ["candidate_name", "job_title", "company"]:
+            try:
+                conn.execute(f"ALTER TABLE matches ADD COLUMN {col} TEXT DEFAULT ''")
+            except Exception:
+                pass
         conn.commit()
+        # Migration: add reason_tags to feedback table
+        try:
+            conn.execute("ALTER TABLE feedback ADD COLUMN reason_tags TEXT DEFAULT '[]'")
+        except Exception:
+            pass
 
         conn.close()
         logger.info("SQLite tables initialized")
@@ -380,15 +366,22 @@ class Storage:
     # ── Feedback ──────────────────────────────────────
 
     def save_feedback(self, entity_type: str, entity_id: str, feedback_type: str,
-                      feedback_text: str = "", user_id: str = "") -> str:
+                      feedback_text: str = "", user_id: str = "",
+                      reason_tags: list | None = None) -> str:
         fid = str(uuid.uuid4())
         conn = self._get_conn()
-        conn.execute(
-            "INSERT INTO feedback (id, entity_type, entity_id, feedback_type, feedback_text, user_id) VALUES (?,?,?,?,?,?)",
-            (fid, entity_type, entity_id, feedback_type, feedback_text, user_id)
-        )
-        conn.commit()
-        conn.close()
+        try:
+            conn.execute(
+                "INSERT INTO feedback (id, entity_type, entity_id, feedback_type, feedback_text, user_id, reason_tags) VALUES (?,?,?,?,?,?,?)",
+                (fid, entity_type, entity_id, feedback_type, feedback_text, user_id,
+                 json.dumps(reason_tags or [], ensure_ascii=False))
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
         return fid
 
     # ── Stats ──────────────────────────────────────

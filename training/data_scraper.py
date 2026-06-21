@@ -187,7 +187,7 @@ class DataScraper:
                                         source="github",
                                     ))
                                     count += 1
-                                except:
+                                except (json.JSONDecodeError, KeyError, TypeError):
                                     pass
                         logger.info(f"    导入 {count} 条")
             except Exception as e:
@@ -241,7 +241,7 @@ class DataScraper:
     
     # ── Source 4: TTC 本地数据 ──
     
-    def import_ttc_data(self, ttc_dir: str = "/Users/ashley/Downloads/ttc") -> int:
+    def import_ttc_data(self, ttc_dir: str = os.environ.get("TTC_DIR", "")) -> int:
         """导入 TTC 真实简历数据"""
         logger.info(f"导入 TTC 数据: {ttc_dir}")
         

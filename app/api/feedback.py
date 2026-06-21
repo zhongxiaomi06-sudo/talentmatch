@@ -112,7 +112,7 @@ async def feedback_stats():
             tags = json.loads(row["reason_tags"])
             for t in tags:
                 tag_counter[t] = tag_counter.get(t, 0) + 1
-        except:
+        except (json.JSONDecodeError, TypeError):
             pass
     
     conn.close()

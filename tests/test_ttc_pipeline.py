@@ -17,7 +17,7 @@ import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-TTC_DIR = "/Users/ashley/Downloads/ttc系统数据"
+TTC_DIR = os.environ.get("TTC_DIR", "")
 _HAS_TTC = os.path.isdir(TTC_DIR)
 
 
@@ -175,10 +175,12 @@ class TestTTCPipeline(unittest.TestCase):
         cid = self.db.save_candidate(data)
         
         # Run match
-        from matching.matcher import MatchEngine
-        engine = MatchEngine()
+        from matching.unified_engine import UnifiedMatchEngine, candidate_from_storage, job_from_storage
+        engine = UnifiedMatchEngine()
         jd_data = jd_result.model_dump() if hasattr(jd_result, 'model_dump') else {}
-        match = engine.compute_match(data, jd_data)
+        cv = candidate_from_storage(data)
+        jv = job_from_storage(jd_data)
+        match = engine.compute_match(cv, jv)
         
         # Store match
         match_data = {

@@ -6,16 +6,19 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8878',
+        target: 'https://yorkteam.cn',
         changeOrigin: true,
+        secure: false,
       },
       '/webhook': {
-        target: 'http://127.0.0.1:8878',
+        target: 'https://yorkteam.cn',
         changeOrigin: true,
+        secure: false,
       },
       '/health': {
-        target: 'http://127.0.0.1:8878',
+        target: 'https://yorkteam.cn',
         changeOrigin: true,
+        secure: false,
       },
     },
   },

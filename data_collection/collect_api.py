@@ -174,7 +174,7 @@ async def tracking_stats():
                     data = json.load(f)
                 total_events += len(data.get('events', []))
                 total_duration += data.get('sessionDuration', 0)
-            except:
+            except (json.JSONDecodeError, IOError, KeyError):
                 pass
         
         return {

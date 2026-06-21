@@ -133,17 +133,12 @@ def patch_match_engine():
     将 MLScoringRule 注入现有 MatchEngine
     在 main.py 启动时调用一次即可
     """
-    from matching.engine import MatchEngine
-    
-    # 创建原始引擎
-    engine = MatchEngine.default_engine()
-    
-    # 添加 ML 规则
-    ml_rule = MLScoringRule()
-    engine.rules.append(ml_rule)
+    from matching.unified_engine import UnifiedMatchEngine
+
+    engine = UnifiedMatchEngine()
     engine.weights["ml_scoring"] = 0.3
-    
-    logger.info("ML Scoring Rule injected into MatchEngine ✅")
+
+    logger.info("ML weight added to UnifiedMatchEngine")
     return engine
 
 

@@ -237,6 +237,7 @@ class AliyunRDS:
         
         conn.commit()
         cursor.close()
+        self.close()
         logger.info("RDS Schema 初始化完成")
     
     def bulk_insert_training_data(self, samples: list, batch_size: int = 1000):
@@ -291,6 +292,7 @@ class AliyunRDS:
                 logger.info(f"  已写入 {count}/{len(samples)} 条...")
         
         cursor.close()
+        self.close()
         logger.info(f"批量插入完成: {count} 条")
         return count
     

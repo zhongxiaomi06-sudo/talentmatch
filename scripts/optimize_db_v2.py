@@ -2,7 +2,7 @@
 """Database optimization v2 — FTS + views + compound indexes"""
 import sqlite3, sys
 
-DB = sys.argv[1] if len(sys.argv) > 1 else "/opt/recruit-bot-v5/data/sqlite/recruit.db"
+DB = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("DB_PATH", os.environ.get("DEPLOY_PATH", "/opt/talentmatch") + "/data/sqlite/recruit.db")
 
 sql = """
 -- 猎头系统数据库优化脚本

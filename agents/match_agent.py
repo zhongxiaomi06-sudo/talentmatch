@@ -131,9 +131,9 @@ class MatchScorerAgent(BaseAgent):
 
     def _fast_rule_score(self, candidate: AgentCandidateProfile, job: AgentJobRequirements) -> AgentMatchScore:
         """Fast rule-based scoring — ported from v5 MatchEngine.compute_match()"""
-        from matching.matcher import MatchEngine
-        engine = MatchEngine()
-        # Convert agent models to dicts for v5 engine
+        from matching.unified_engine import UnifiedMatchEngine, candidate_from_storage, job_from_storage
+        engine = UnifiedMatchEngine()
+        # Convert agent models for unified engine
         cand_dict = candidate.model_dump()
         job_dict = {
             "title": job.title,
@@ -144,27 +144,30 @@ class MatchScorerAgent(BaseAgent):
             "max_years_experience": job.max_years_experience,
             "education": job.education,
         }
-        v5_result = engine.compute_match(cand_dict, job_dict)
+        cv = candidate_from_storage(dict(cand_dict, id=cand_dict.get("name", "unknown")))
+        jv = job_from_storage(job_dict)
+        result = engine.compute_match(cv, jv)
 
-        # Map v5 0-1 range to 0-100
+        # Map 0-1 range to 0-100
+        dim_map = {d.name: d.score for d in result.dimensions}
         return AgentMatchScore(
             candidate_name=candidate.candidate_name,
             candidate_role=candidate.current_role,
             candidate_company=candidate.current_company,
             job_title=job.title,
             job_company=job.company,
-            overall_score=round(v5_result.overall_score * 100, 1),
-            skill_score=round(v5_result.skill_score * 100, 1),
-            experience_score=round(v5_result.experience_score * 100, 1),
-            education_score=round(v5_result.education_score * 100, 1),
-            project_score=round(v5_result.project_score * 100, 1),
-            signal_score=round(v5_result.signal_score * 100, 1),
-            matched_skills=v5_result.matched_skills,
-            missing_skills=v5_result.missing_skills,
-            strengths=v5_result.strengths,
-            gaps=v5_result.gaps,
-            reasoning=v5_result.reasoning,
-            recommendation=v5_result.recommendation,
+            overall_score=round(result.overall_score * 100, 1),
+            skill_score=round(dim_map.get("skill_match", 0.5) * 100, 1),
+            experience_score=round(dim_map.get("experience", 0.5) * 100, 1),
+            education_score=round(dim_map.get("education", 0.5) * 100, 1),
+            project_score=round(dim_map.get("stability", 0.5) * 100, 1),
+            signal_score=round(dim_map.get("company_tier", 0.5) * 100, 1),
+            matched_skills=result.matched_skills,
+            missing_skills=result.missing_skills,
+            strengths=result.matched_skills,
+            gaps=result.missing_skills,
+            reasoning=result.explanation,
+            recommendation=result.recommendation,
         )
 
     def _llm_deep_score(self, candidate: AgentCandidateProfile, job: AgentJobRequirements) -> tuple[AgentMatchScore, float]:

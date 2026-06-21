@@ -117,7 +117,7 @@ class Analytics:
             import json
             try:
                 td = json.loads(tracking_raw)
-            except:
+            except (json.JSONDecodeError, TypeError):
                 td = {}
         else:
             td = {}

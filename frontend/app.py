@@ -36,7 +36,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # API_BASE — 可在下方修改为你的后端地址
-API_BASE = "http://47.110.93.137:8878"
+API_BASE = os.environ.get("API_BASE", "https://yorkteam.cn")
 TIMEOUT = httpx.Timeout(15.0)
 
 def api_get(path, params=None):
@@ -260,7 +260,7 @@ elif page == "talent":
                             if isinstance(sc, str):
                                 try:
                                     sc = json.loads(sc)
-                                except:
+                                except (json.JSONDecodeError, TypeError):
                                     sc = {}
                             if isinstance(sc, dict):
                                 st.markdown("**技能分类:**")
