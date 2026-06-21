@@ -574,26 +574,31 @@ class TestMainIntegration(unittest.TestCase):
 
     def test_main_imports_agent_router(self):
         import ast
-        main_path = os.path.join(os.path.dirname(__file__), "..", "main.py")
-        with open(main_path) as f:
+        # Check app/__init__.py (the real entry point) instead of main.py
+        init_path = os.path.join(os.path.dirname(__file__), "..", "app", "__init__.py")
+        if not os.path.exists(init_path):
+            init_path = os.path.join(os.path.dirname(__file__), "..", "main.py")
+        with open(init_path) as f:
             tree = ast.parse(f.read())
         found_import = False
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom):
                 if "agents.router" in (node.module or ""):
                     found_import = True
-        self.assertTrue(found_import, "main.py should import agent router")
+        self.assertTrue(found_import, "app/__init__.py should import agent router")
 
     def test_main_includes_router(self):
-        main_path = os.path.join(os.path.dirname(__file__), "..", "main.py")
-        with open(main_path) as f:
+        init_path = os.path.join(os.path.dirname(__file__), "..", "app", "__init__.py")
+        if not os.path.exists(init_path):
+            init_path = os.path.join(os.path.dirname(__file__), "..", "main.py")
+        with open(init_path) as f:
             content = f.read()
         include_calls = [line for line in content.split("\n")
                          if "include_router" in line]
         init_calls = [line for line in content.split("\n")
                       if "init_router(storage)" in line or "init_agent_router(storage)" in line]
-        self.assertGreater(len(include_calls), 0, "main.py should include_router")
-        self.assertGreater(len(init_calls), 0, "main.py should init_router in lifespan")
+        self.assertGreater(len(include_calls), 0, "should include_router")
+        self.assertGreater(len(init_calls), 0, "should init_router in lifespan")
 
 
 class TestEndToEndFlow(unittest.TestCase):
