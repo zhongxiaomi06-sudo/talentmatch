@@ -15,7 +15,7 @@ import argparse
 import subprocess
 from datetime import datetime
 
-SERVER = "root@112.124.3.17"
+SERVER = "root@47.110.93.137"
 REMOTE_DIR = "/opt/recruit-bot-v5"
 
 IMPROVEMENTS = [
@@ -30,7 +30,7 @@ IMPROVEMENTS = [
         "id": "I002", "priority": "P0", "category": "基建", "status": "待执行",
         "title": "飞书事件订阅打通——Bot可接收消息",
         "description": "v5服务已在8878运行，飞书开发者后台未配事件订阅URL，Bot无法收消息",
-        "action": "进飞书开发者后台→事件与回调→请求网址设为 http://112.124.3.17:8878/webhook/event\n添加事件 im.message.receive_v1 → 加权限 im:message → 发布新版本",
+        "action": "进飞书开发者后台→事件与回调→请求网址设为 https://yorkteam.cn/webhook/event\n添加事件 im.message.receive_v1 → 加权限 im:message → 发布新版本",
         "manual_steps": True
     },
     {
@@ -94,11 +94,12 @@ IMPROVEMENTS = [
 
 def run_cmd(cmd, local=True):
     if local:
-        ret = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+        ret = subprocess.run(cmd, capture_output=True, text=True)
         return ret.stdout, ret.stderr, ret.returncode
     else:
         ssh_cmd = f"ssh {SERVER} '{cmd}'"
-        ret = subprocess.run(ssh_cmd, shell=True, capture_output=True, text=True, timeout=30)
+        ret = subprocess.run(["ssh", SERVER, cmd],
+                           capture_output=True, text=True, timeout=30)
         return ret.stdout, ret.stderr, ret.returncode
 
 

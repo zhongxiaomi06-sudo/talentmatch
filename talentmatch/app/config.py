@@ -18,14 +18,14 @@ class Settings:
     FEISHU_APP_SECRET: str = os.getenv("FEISHU_APP_SECRET", "")
 
     # Storage
-    DB_PATH: str = os.getenv("DB_PATH", "/opt/recruit-bot/data/sqlite/recruit.db")
-    CHROMA_PERSIST_DIR: str = os.getenv("CHROMA_PERSIST_DIR", "/opt/recruit-bot/data/chroma")
+    DB_PATH: str = os.getenv("DB_PATH", os.environ.get("DEPLOY_PATH", "/opt/talentmatch") + "/data/sqlite/recruit.db")
+    CHROMA_PERSIST_DIR: str = os.getenv("CHROMA_PERSIST_DIR", os.environ.get("DEPLOY_PATH", "/opt/talentmatch") + "/data/chroma")
     CHROMA_HOST: str = os.getenv("CHROMA_HOST", "")
     CHROMA_PORT: int = int(os.getenv("CHROMA_PORT", "0"))
 
     # Paths
-    UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "/opt/recruit-bot/data/uploads")
-    DATA_DIR: str = os.getenv("DATA_DIR", "/opt/recruit-bot/data")
+    UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", os.environ.get("DEPLOY_PATH", "/opt/talentmatch") + "/data/uploads")
+    DATA_DIR: str = os.getenv("DATA_DIR", os.environ.get("DEPLOY_PATH", "/opt/talentmatch") + "/data")
 
     # Server
     HOST: str = os.getenv("HOST", "0.0.0.0")

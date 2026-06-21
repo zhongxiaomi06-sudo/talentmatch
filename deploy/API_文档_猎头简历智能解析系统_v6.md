@@ -18,7 +18,7 @@
 ### 2. API 基础地址
 
 ```
-http://112.124.3.17:8878
+https://yorkteam.cn
 ```
 
 ---
@@ -216,7 +216,7 @@ GET /api/agents/dashboard
 - [ ] 打开 https://open.feishu.cn/app
 - [ ] 找到应用 → **事件与回调**
 - [ ] 添加事件 `im.message.receive_v1`
-- [ ] 请求地址: `http://112.124.3.17:8878/webhook/event`
+- [ ] 请求地址: `https://yorkteam.cn/webhook/event`
 - [ ] 添加事件 `card.action.trigger` (用于按钮交互)
 - [ ] 获取 App ID / App Secret → 填入环境变量
 
@@ -282,6 +282,6 @@ python3 -m unittest tests.test_agents -v
 python3 tests/test_core.py
 
 # 检查 API 健康状态
-curl http://112.124.3.17:8878/health
-curl http://112.124.3.17:8878/api/agents/status
+curl https://yorkteam.cn/health
+curl https://yorkteam.cn/api/agents/status
 ```

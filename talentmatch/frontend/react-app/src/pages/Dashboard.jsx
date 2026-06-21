@@ -1,15 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Card, Row, Col, Statistic, Typography, Space, Tag, Table,
-  Spin, Empty, Button, Tooltip, Progress, Avatar, message,
-  Divider, Alert,
+  Card, Row, Col, Typography, Space, Tag,
+  Spin, Empty, Button, Avatar, message,
+  Divider,
 } from 'antd';
 import {
   TeamOutlined, SolutionOutlined, ThunderboltOutlined,
-  ArrowUpOutlined, ArrowDownOutlined, RiseOutlined,
-  CheckCircleOutlined, CloseCircleOutlined, WarningOutlined,
-  ReloadOutlined, FileTextOutlined, RobotOutlined,
-  UserAddOutlined, DollarOutlined, AimOutlined,
+  CheckCircleOutlined,
+  ReloadOutlined, FileTextOutlined,
 } from '@ant-design/icons';
 import { api } from '../api';
 
@@ -35,7 +33,7 @@ export default function Dashboard({ navigate }) {
   useEffect(() => { loadStats(); }, []);
 
   const KpiCard = ({ title, value, icon, color, suffix = '', trend, trendUp = true }) => (
-    <Card style={{ borderRadius: 10 }} hoverable bodyStyle={{ padding: '16px 20px' }}>
+    <Card style={{ borderRadius: 10 }} hoverable styles={{ body: { padding: '16px 20px' } }}>
       <Space style={{ width: '100%', justifyContent: 'space-between' }}>
         <div>
           <Text type="secondary" style={{ fontSize: 11 }}>{title}</Text>
@@ -61,7 +59,7 @@ export default function Dashboard({ navigate }) {
   return (
     <div>
       {/* 欢迎横幅 */}
-      <Card style={{ borderRadius: 10, marginBottom: 14, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }} bodyStyle={{ padding: '20px 24px' }}>
+      <Card style={{ borderRadius: 10, marginBottom: 14, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }} styles={{ body: { padding: '20px 24px' } }}>
         <Row align="middle" justify="space-between">
           <Col>
             <Title level={4} style={{ color: '#fff', margin: 0, fontWeight: 700 }}>
@@ -89,23 +87,23 @@ export default function Dashboard({ navigate }) {
       {/* KPI Cards */}
       <Row gutter={[12, 12]}>
         <Col xs={12} sm={12} md={6}>
-          <KpiCard title="人才库" value={stats?.candidates || 0} icon={<TeamOutlined />} color="#1677ff" trend={12} />
+          <KpiCard title="人才库" value={stats?.candidates || 0} icon={<TeamOutlined />} color="#1677ff" />
         </Col>
         <Col xs={12} sm={12} md={6}>
-          <KpiCard title="活跃职位" value={stats?.active_jobs || 0} icon={<SolutionOutlined />} color="#52c41a" trend={8} />
+          <KpiCard title="活跃职位" value={stats?.active_jobs || 0} icon={<SolutionOutlined />} color="#52c41a" />
         </Col>
         <Col xs={12} sm={12} md={6}>
-          <KpiCard title="历史匹配" value={stats?.matches || 0} icon={<ThunderboltOutlined />} color="#722ed1" trend={25} />
+          <KpiCard title="历史匹配" value={stats?.matches || 0} icon={<ThunderboltOutlined />} color="#722ed1" />
         </Col>
         <Col xs={12} sm={12} md={6}>
-          <KpiCard title="匹配反馈" value={stats?.feedback || 0} icon={<CheckCircleOutlined />} color="#faad14" trend={0} />
+          <KpiCard title="匹配反馈" value={stats?.feedback || 0} icon={<CheckCircleOutlined />} color="#faad14" />
         </Col>
       </Row>
 
       {/* 快速操作 + 系统状态 */}
       <Row gutter={12} style={{ marginTop: 14 }}>
         <Col xs={24} md={16}>
-          <Card title="快速操作" style={{ borderRadius: 10 }} bodyStyle={{ padding: '16px 20px' }}>
+          <Card title="快速操作" style={{ borderRadius: 10 }} styles={{ body: { padding: '16px 20px' } }}>
             <Row gutter={[10, 10]}>
               {[
                 { key: 'batch', icon: <FileTextOutlined />, label: '批量导入简历', color: '#1677ff',
@@ -123,7 +121,7 @@ export default function Dashboard({ navigate }) {
                     size="small"
                     style={{ borderRadius: 8, borderLeft: `3px solid ${item.color}` }}
                     onClick={() => navigate(item.key)}
-                    bodyStyle={{ padding: '10px 12px', cursor: 'pointer' }}
+                    styles={{ body: { padding: '10px 12px', cursor: 'pointer' } }}
                   >
                     <Space>
                       <Avatar size={28} style={{ background: item.color + '18', color: item.color, fontSize: 14 }}>
@@ -141,7 +139,7 @@ export default function Dashboard({ navigate }) {
           </Card>
         </Col>
         <Col xs={24} md={8}>
-          <Card title="系统状态" style={{ borderRadius: 10 }} bodyStyle={{ padding: '12px 16px' }}>
+          <Card title="系统状态" style={{ borderRadius: 10 }} styles={{ body: { padding: '12px 16px' } }}>
             {loading ? <Spin style={{ display: 'block', textAlign: 'center', padding: 20 }} /> : (
               <div>
                 <div style={{ marginBottom: 8 }}>

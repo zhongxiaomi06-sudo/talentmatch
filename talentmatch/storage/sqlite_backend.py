@@ -14,7 +14,7 @@ class SqliteBackend(StorageBackend):
     """SQLite implementation — production-ready for single-server, WAL mode"""
 
     def __init__(self, db_path: Optional[str] = None):
-        self.db_path = db_path or "/opt/recruit-bot/data/sqlite/recruit.db"
+        self.db_path = db_path or os.environ.get("DB_PATH", "/opt/recruit-bot/data/sqlite/recruit.db")
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         self._init_db()
 
@@ -242,14 +242,15 @@ class SqliteBackend(StorageBackend):
         except Exception:
             pass
 
-        # fallback to LIKE
+        # fallback to LIKE — 全文搜索 name/company/role/skills/summary + raw_text (PDF全文)
         like = f"%{query}%"
         rows = conn.execute(
             """SELECT * FROM candidates
                WHERE name LIKE ? OR current_company LIKE ? OR skills LIKE ?
-               OR summary LIKE ? OR current_role LIKE ?
+               OR summary LIKE ? OR current_role LIKE ? OR raw_text LIKE ?
+               OR education LIKE ? OR work_experience LIKE ?
                ORDER BY created_at DESC LIMIT ?""",
-            (like, like, like, like, like, limit)
+            (like, like, like, like, like, like, like, like, limit)
         ).fetchall()
         conn.close()
         return [self._row_to_dict(r) for r in rows]

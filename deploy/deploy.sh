@@ -10,7 +10,10 @@ set -e
 SERVER="root@47.110.93.137"
 REMOTE_DIR="/opt/recruit-bot-v5"
 LOCAL_SRC="/Users/ashley/Documents/简历的工作信息/recruit-system"
-SSH_KEY="/Users/ashley/Documents/简历的工作信息/rsa"
+SSH_KEY="$HOME/.ssh/id_rsa"
+for key in "$SSH_KEY" "$HOME/.ssh/id_ed25519"; do
+    if [ -f "$key" ]; then SSH_KEY="$key"; break; done
+done
 SSH_OPTS="-o StrictHostKeyChecking=no -i $SSH_KEY"
 TIMESTAMP=$(date +%Y%m%d-%H%M%S)
 

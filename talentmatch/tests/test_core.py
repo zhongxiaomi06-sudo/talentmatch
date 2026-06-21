@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Core system tests - run against the live API at 112.124.3.17:8878
+Core system tests - run against the live API at 127.0.0.1:8878
 Usage: python3 tests/test_core.py
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ import urllib.request
 import urllib.error
 import io
 
-API_BASE = "http://112.124.3.17:8878"
+API_BASE = os.environ.get("API_BASE", "http://127.0.0.1:8878")
 PASS = 0
 FAIL = 0
 SKIP = 0

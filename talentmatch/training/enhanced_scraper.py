@@ -204,7 +204,7 @@ class EnhancedScraper:
     
     # ── Source 4: TTC Data Import ──
     
-    def import_ttc_data(self, ttc_dir: str = "/Users/ashley/Downloads/ttc") -> int:
+    def import_ttc_data(self, ttc_dir: str = os.environ.get("TTC_DIR", "")) -> int:
         """导入 TTC 真实简历数据"""
         logger.info(f"导入 TTC 数据: {ttc_dir}")
         

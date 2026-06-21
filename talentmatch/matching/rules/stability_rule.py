@@ -6,7 +6,7 @@ from ..config.loader import load_config
 
 class StabilityRule(MatchRule):
     name = "stability"
-    weight = 0.10
+    weight = 0.20  # 三好标准: 稳定性权重提升至20%
 
     def __init__(self):
         cfg = load_config("stability_rules.json") or {}

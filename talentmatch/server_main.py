@@ -20,10 +20,17 @@ from fastapi import FastAPI, Request, UploadFile, File, Form, HTTPException
 from fastapi.responses import JSONResponse
 from loguru import logger
 
+# Load .env
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 from bot.feishu_client import FeishuClient
 from resume_parser.parser import ResumeParser
 from job_parser.parser import JobParser
-from matching.matcher import MatchEngine
+from matching.unified_engine import UnifiedMatchEngine
 from storage.db import Storage
 from pipelines.resume_pipeline import ResumePipeline
 from pipelines.match_pipeline import MatchPipeline
@@ -53,7 +60,7 @@ async def lifespan(app: FastAPI):
     global storage, feishu, resume_pipeline, match_pipeline, task_queue
     logger.info("Starting recruit-bot v5...")
 
-    db_path = os.environ.get("DB_PATH", "/opt/recruit-bot/data/sqlite/recruit.db")
+    db_path = os.environ.get("DB_PATH", os.environ.get("DEPLOY_PATH", "/opt/talentmatch") + "/data/sqlite/recruit.db")
     os.makedirs(os.path.dirname(db_path), exist_ok=True)
     storage = Storage(db_path=db_path)
 
@@ -88,6 +95,8 @@ async def lifespan(app: FastAPI):
     yield
     logger.info("Shutting down...")
 
+app = FastAPI(title="猎头简历智能解析系统", version="5.0.0", lifespan=lifespan)
+
 # ── Friendly Error Messages ──────────────────────────────────────
 
 
@@ -98,7 +107,7 @@ async def global_exception_handler(request: Request, exc: Exception):
     err_str = str(exc)
     
     # Map common errors to friendly messages
-    for pattern, suggestion in _ERROR_SUGGESTIONS.items():
+    for pattern, suggestion in ERROR_SUGGESTIONS.items():
         if pattern.lower() in err_str.lower():
             logger.warning(f"Handled error: {err_str[:100]} -> {suggestion}")
             return JSONResponse(
@@ -124,7 +133,6 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
-app = FastAPI(title="猎头简历智能解析系统", version="5.0.0", lifespan=lifespan)
 
 app.include_router(agent_router)
 from data_collection.collect_api import router as collect_router
@@ -498,31 +506,6 @@ async def _handle_ai_conversation(text: str, message_id: str, chat_id: str, user
         feishu.reply_message(message_id, f"❌ AI回复失败: {str(e)[:100]}")
 
 
-AI_SYSTEM_PROMPT = """你是猎头简历助手「小猎」，帮助猎头分析简历、匹配岗位、回答招聘相关问题。
-
-你的核心能力：
-1. 📄 简历分析：解析简历中的技能、经验、项目，给出专业评估
-2. 🎯 岗位匹配：比较候选人与岗位的匹配度，给出推荐
-3. 📊 市场洞察：分析技术栈的行业趋势、薪资水平
-4. 💡 招聘建议：提供面试问题、评估建议、谈薪策略
-
-回复风格：专业简洁，用短段落和要点，使用中文。不确定的信息要标注出来。"""
-
-
-HELP_TEXT = """🤖 猎头简历助手 · 命令列表
-
-📄 简历处理:
-  发送PDF/Word → 自动解析入库
-  发送图片 → OCR识别解析
-  /batch → 进入批量模式
-  /done → 开始批量解析
-
-🎯 岗位匹配:
-  /match → 输入JD匹配候选人
-  /search <关键词> → 搜索人才库
-
-📊 查看:
-  /stats → 查看系统统计
   /jobs → 查看活跃岗位
   /candidates → 查看最近入库人才
 
@@ -661,7 +644,7 @@ async def health():
 
 @app.post("/api/parse")
 async def api_parse_resume(file: UploadFile = File(...)):
-    upload_dir = os.environ.get("UPLOAD_DIR", "/opt/recruit-bot/data/uploads")
+    upload_dir = os.environ.get("UPLOAD_DIR", os.environ.get("DEPLOY_PATH", "/opt/talentmatch") + "/data/uploads")
     os.makedirs(upload_dir, exist_ok=True)
     file_path = os.path.join(upload_dir, file.filename)
     with open(file_path, "wb") as f:
@@ -677,9 +660,55 @@ async def api_match(jd_text: str = Form(...)):
     return match_pipeline.match_jd(jd_text, source="api")
 
 
+@app.post("/api/candidates")
+async def api_create_candidate(request: Request):
+    """插件导入候选人"""
+    import json
+    data = await request.json()
+    try:
+        cid = storage.save_candidate({
+            "name": data.get("name", ""),
+            "current_role": data.get("current_role", ""),
+            "current_company": data.get("current_company", ""),
+            "years_experience": data.get("years_experience", 0),
+            "skills": json.dumps(data.get("skills", [])) if isinstance(data.get("skills", []), list) else data.get("skills", "[]"),
+            "education": json.dumps(data.get("education", [])) if isinstance(data.get("education", []), list) else data.get("education", "[]"),
+            "source": data.get("source", "plugin"),
+            "phone": data.get("phone", ""),
+            "email": data.get("email", ""),
+            "location": data.get("location", ""),
+        })
+        return {"status": "ok", "candidate_id": cid}
+    except Exception as e:
+        raise HTTPException(500, str(e))
+
+
 @app.get("/api/candidates")
 async def api_list_candidates(limit: int = 50, offset: int = 0):
     return storage.list_candidates(limit, offset)
+
+
+@app.post("/api/collect/resume")
+async def api_collect_resume(request: Request):
+    """浏览器插件采集简历数据"""
+    import json
+    data = await request.json()
+    platform = data.get("platform", "unknown")
+    url = data.get("url", "")
+    raw = data.get("data", {})
+    
+    # 保存原始数据
+    import datetime
+    filename = f"data/collected_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}_{platform}.json"
+    try:
+        os.makedirs("data", exist_ok=True)
+        with open(filename, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        logger.info(f"💾 采集数据已保存: {filename}")
+    except Exception as e:
+        logger.error(f"保存采集数据失败: {e}")
+    
+    return {"status": "ok", "platform": platform}
 
 
 @app.get("/api/candidates/{candidate_id}")

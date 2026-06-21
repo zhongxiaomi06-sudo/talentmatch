@@ -33,6 +33,9 @@ class FeishuWSBridge:
         self._user_open_id = None
         self._chat_id = None
         self._sender_id = ""
+        self._lock = threading.Lock()
+        self._processed_msg_ids = set()
+        self._processed_msg_ids_max = 10000
 
     @property
     def feishu(self):
@@ -81,7 +84,7 @@ class FeishuWSBridge:
                         )
                         if v.json().get("code") != 0:
                             self._chat_id = None
-                    except:
+                    except requests.RequestException:
                         self._chat_id = None
 
                 if self._chat_id:
@@ -149,7 +152,7 @@ class FeishuWSBridge:
             
             # 转发到 main.py 的 webhook 端点
             resp = requests.post(
-                "http://127.0.0.1:8878/webhook/event",
+                "https://yorkteam.cn/webhook/event",
                 json=payload,
                 timeout=60
             )
@@ -216,7 +219,7 @@ class FeishuWSBridge:
                         if v.json().get("code") == 0:
                             self._chat_id = self._chat_id or "oc_838672c68f577fb378835b9c4c084bb0"
                             logger.info(f"Chat verified: {self._chat_id}")
-                    except:
+                    except (requests.RequestException, json.JSONDecodeError):
                         pass
         except Exception as e:
             logger.warning(f"App status check failed: {e}")

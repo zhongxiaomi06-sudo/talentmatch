@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deploy v6 code to server via SSH.
 Usage: python3 deploy_v6.py [server_ip]
-Default server: 112.124.3.17
+Default server: 47.110.93.137
 
 Requires: paramiko (pip install paramiko)
 SSH key must be configured for the server.
@@ -12,10 +12,10 @@ import sys
 import paramiko
 import time
 
-SERVER = sys.argv[1] if len(sys.argv) > 1 else "112.124.3.17"
+SERVER = sys.argv[1] if len(sys.argv) > 1 else "47.110.93.137"
 USER = "admin"
 LOCAL_BASE = os.path.dirname(os.path.abspath(__file__))
-REMOTE_DIR = "/opt/recruit-bot"
+REMOTE_DIR = os.environ.get("DEPLOY_PATH", "/opt/talentmatch")
 
 # Files to upload organized by module
 MODULES = {
@@ -66,10 +66,10 @@ def main():
         
         # Backup
         print("\n[3/9] Backing up v5 DB...")
-        st, out, err = run_remote(client, """
-            mkdir -p /opt/recruit-bot/backups
+        st, out, err = run_remote(client, f"""
+            mkdir -p {REMOTE_DIR}/backups
             TS=$(date +%Y%m%d_%H%M%S)
-            cp /opt/recruit-bot/data/sqlite/recruit.db /opt/recruit-bot/backups/recruit_v5_${TS}.db 2>/dev/null && echo "BACKUP_OK: recruit_v5_${TS}.db" || echo "NO_DB_TO_BACKUP"
+            cp {REMOTE_DIR}/data/sqlite/recruit.db {REMOTE_DIR}/backups/recruit_v5_${{TS}}.db 2>/dev/null && echo "BACKUP_OK: recruit_v5_${{TS}}.db" || echo "NO_DB_TO_BACKUP"
         """)
         print(f"  {out.strip()}")
         
@@ -144,7 +144,7 @@ def main():
         
         # Check .env
         print("\n[7/9] Checking configuration...")
-        st, out, err = run_remote(client, "cat /opt/recruit-bot/.env 2>/dev/null || echo 'NO_ENV_FILE'")
+        st, out, err = run_remote(client, f"cat {REMOTE_DIR}/.env 2>/dev/null || echo 'NO_ENV_FILE'")
         if "NO_ENV_FILE" in out:
             print("  ⚠️  .env not found - create one:")
             print("      DASHSCOPE_API_KEY=sk-xxx")
@@ -182,11 +182,11 @@ def main():
         # Health check
         print("\n[9/9] Health check...")
         time.sleep(2)
-        st, out, err = run_remote(client, "curl -s http://localhost:8878/health 2>/dev/null || echo 'NO_HEALTH'")
+        st, out, err = run_remote(client, "curl -s https://yorkteam.cn/health 2>/dev/null || echo 'NO_HEALTH'")
         print(f"  Health: {out[:200]}")
         
         # Stats
-        st, out, err = run_remote(client, "curl -s http://localhost:8878/api/agents/status 2>/dev/null | python3 -m json.tool 2>/dev/null | head -15 || echo 'Agent status unavailable'")
+        st, out, err = run_remote(client, "curl -s https://yorkteam.cn/api/agents/status 2>/dev/null | python3 -m json.tool 2>/dev/null | head -15 || echo 'Agent status unavailable'")
         print(f"  Agent status: {out[:300]}")
         
         print("\n" + "=" * 60)
@@ -194,9 +194,9 @@ def main():
         print("=" * 60)
         print("\nNext steps:")
         print("  1. Configure .env with API keys if missing")
-        print("  2. Configure Feishu event subscription: http://112.124.3.17:8878/webhook/event")
-        print("  3. Test with: curl http://localhost:8878/health")
-        print("  4. Verify: curl http://localhost:8878/api/agents/status")
+        print("  2. Configure Feishu event subscription: https://yorkteam.cn/webhook/event")
+        print("  3. Test with: curl https://yorkteam.cn/health")
+        print("  4. Verify: curl https://yorkteam.cn/api/agents/status")
         
     except paramiko.AuthenticationException:
         print("\n❌ SSH Authentication failed!")

@@ -19,10 +19,10 @@ tar -czf /tmp/recruit-v6.tar.gz \
   --exclude=".git"
 
 # 2. 上传到服务器
-scp /tmp/recruit-v6.tar.gz root@112.124.3.17:/opt/
+scp /tmp/recruit-v6.tar.gz root@47.110.93.137:/opt/
 
 # 3. SSH进去操作
-ssh root@112.124.3.17
+ssh root@47.110.93.137
 ```
 
 ---
@@ -107,7 +107,7 @@ python3 tests/test_core.py
 2. 找到你的应用
 3. 左侧「事件与回调」→ 「事件配置」
 4. 添加事件: `im.message.receive_v1`
-5. 请求地址: `http://112.124.3.17:8878/webhook/event`
+5. 请求地址: `http://47.110.93.137:8878/webhook/event`
 6. 发布新版本
 
 ---

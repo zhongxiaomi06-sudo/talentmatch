@@ -2,6 +2,7 @@
 from __future__ import annotations
 import json
 import time
+import threading
 from typing import Optional
 from fastapi import Request, Response
 from loguru import logger
@@ -23,6 +24,7 @@ class TrackingMiddleware:
 
     def __init__(self, storage=None):
         self.storage = storage
+        self._lock = threading.Lock()
         self._stats = {
             "total_views": 0,
             "total_clicks": 0,

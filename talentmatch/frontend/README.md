@@ -47,7 +47,7 @@ streamlit run frontend/app.py --server.port 8502
 ## 技术栈
 
 - **前端**: Streamlit 1.58.0
-- **后端 API**: FastAPI (112.124.3.17:8878)
+- **后端 API**: FastAPI (47.110.93.137:8878)
 - **数据**: SQLite + ChromaDB
 - **图表**: Plotly Express
 

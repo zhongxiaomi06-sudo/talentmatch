@@ -156,23 +156,23 @@ class FeishuClient:
         skills = candidate.get("skills", [])
         if isinstance(skills, str):
             try: skills = json.loads(skills)
-            except: skills = []
+            except (json.JSONDecodeError, TypeError): skills = []
         skills_classified = candidate.get("skills_classified", {})
         if isinstance(skills_classified, str):
             try: skills_classified = json.loads(skills_classified)
-            except: skills_classified = {}
+            except (json.JSONDecodeError, TypeError): skills_classified = {}
         
         summary = candidate.get("summary", "")
         highlights = candidate.get("highlights", [])
         if isinstance(highlights, str):
             try: highlights = json.loads(highlights)
-            except: highlights = []
+            except (json.JSONDecodeError, TypeError): highlights = []
         stability = candidate.get("career_stability", "")
         ats = candidate.get("ats_score", 0)
         edu = candidate.get("education", [])
         if isinstance(edu, str):
             try: edu = json.loads(edu)
-            except: edu = []
+            except (json.JSONDecodeError, TypeError): edu = []
         phone = candidate.get("phone", "")
         email = candidate.get("email", "")
         location = candidate.get("location", "")
@@ -263,7 +263,7 @@ class FeishuClient:
         work_exp = candidate.get("work_experience", [])
         if isinstance(work_exp, str):
             try: work_exp = json.loads(work_exp)
-            except: work_exp = []
+            except (json.JSONDecodeError, TypeError): work_exp = []
         if work_exp:
             exp_lines = []
             for exp in work_exp[:2]:
@@ -286,7 +286,7 @@ class FeishuClient:
         projects = candidate.get("projects", [])
         if isinstance(projects, str):
             try: projects = json.loads(projects)
-            except: projects = []
+            except (json.JSONDecodeError, TypeError): projects = []
         if projects:
             proj_lines = []
             for p in projects[:2]:
@@ -296,7 +296,7 @@ class FeishuClient:
                 tech = p.get('tech_stack', p.get('technologies', []))
                 if isinstance(tech, str):
                     try: tech = json.loads(tech)
-                    except: tech = []
+                    except (json.JSONDecodeError, TypeError): tech = []
                 impact = p.get('impact', '')
                 line = f"  • {pname}" if pname else ""
                 if proj_role:
@@ -316,7 +316,7 @@ class FeishuClient:
         salary_signal = candidate.get("salary_signal", {})
         if isinstance(salary_signal, str):
             try: salary_signal = json.loads(salary_signal)
-            except: salary_signal = {}
+            except (json.JSONDecodeError, TypeError): salary_signal = {}
         salary_current = salary_signal.get("current") if isinstance(salary_signal, dict) else ""
         salary_expected = salary_signal.get("expected") if isinstance(salary_signal, dict) else ""
         if not salary_current and not salary_expected:
@@ -346,10 +346,10 @@ class FeishuClient:
             gaps = match_info.get("missing_skills", [])
             if isinstance(matched, str):
                 try: matched = json.loads(matched)
-                except: matched = []
+                except (json.JSONDecodeError, TypeError): matched = []
             if isinstance(gaps, str):
                 try: gaps = json.loads(gaps)
-                except: gaps = []
+                except (json.JSONDecodeError, TypeError): gaps = []
             rec_emoji = {"强推": "🔥", "推荐": "✅", "可考虑": "🤔", "不推荐": "❌"}.get(rec, "❓")
 
             score_bar = "🟩" * int(score * 10) + "⬜" * (10 - int(score * 10))
@@ -444,11 +444,11 @@ class FeishuClient:
             matched = m.get("matched_skills", [])
             if isinstance(matched, str):
                 try: matched = json.loads(matched)
-                except: matched = []
+                except (json.JSONDecodeError, TypeError): matched = []
             gaps = m.get("missing_skills", [])
             if isinstance(gaps, str):
                 try: gaps = json.loads(gaps)
-                except: gaps = []
+                except (json.JSONDecodeError, TypeError): gaps = []
             years_exp = m.get("years_experience", 0) or 0
             salary_current = m.get("salary_current", "")
             salary_expected = m.get("salary_expected", "")
@@ -873,12 +873,12 @@ class FeishuClient:
         skills = candidate.get("skills", [])
         if isinstance(skills, str):
             try: skills = _json.loads(skills)
-            except: skills = []
+            except (json.JSONDecodeError, TypeError): skills = []
         
         highlights = candidate.get("highlights", [])
         if isinstance(highlights, str):
             try: highlights = _json.loads(highlights)
-            except: highlights = []
+            except (json.JSONDecodeError, TypeError): highlights = []
         
         stability = candidate.get("career_stability", "")
         ats = candidate.get("ats_score", 0) or 0
@@ -887,7 +887,7 @@ class FeishuClient:
         edu = candidate.get("education", [])
         if isinstance(edu, str):
             try: edu = _json.loads(edu)
-            except: edu = []
+            except (json.JSONDecodeError, TypeError): edu = []
         
         summary = candidate.get("summary", "")
         

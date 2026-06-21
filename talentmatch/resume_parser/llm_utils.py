@@ -35,3 +35,17 @@ def get_llm_client():
         except Exception:
             continue
     return None, ""
+
+
+# Aliases for backward compatibility
+_client_cache = {"client": None, "model": ""}
+
+def get_llm():
+    global _client_cache
+    if _client_cache["client"] is None:
+        _client_cache["client"], _client_cache["model"] = get_llm_client()
+    return _client_cache["client"], _client_cache["model"]
+
+def reset_llm():
+    global _client_cache
+    _client_cache = {"client": None, "model": ""}

@@ -45,8 +45,8 @@ def login(username, password):
     with open(captcha_file, "wb") as f:
         f.write(captcha.content)
     
-    # 打开验证码图片
-    os.system(f"open {captcha_file}")  # macOS
+    # Open captcha image
+    subprocess.run(["open", captcha_file], check=False)  # macOS
     
     captcha_code = input("请输入验证码: ")
     

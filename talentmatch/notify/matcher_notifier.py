@@ -76,8 +76,7 @@ class MatcherNotifier:
             if card and job:
                 owner_id = job.get("owner_id", "")
                 if owner_id:
-                    # Send direct message to job owner
-                    self.feishu.send_card(owner_id, card, direct_message=True)
+                    self.feishu.send_card(owner_id, card)
                 self._notified_ids.add(match.get("id", ""))
 
             logger.info(f"Pushed match notification: {match.get('candidate_name', '')} "

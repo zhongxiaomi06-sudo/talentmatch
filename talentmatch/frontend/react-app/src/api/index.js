@@ -84,8 +84,20 @@ export const api = {
   // ── 候选人 ──
   getCandidates: (query) =>
     request(query ? `/candidates/search/${encodeURIComponent(query)}` : '/candidates'),
+  getCandidatesPaginated: (params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.page) qs.set('page', params.page);
+    if (params.page_size) qs.set('page_size', params.page_size);
+    if (params.q) qs.set('q', params.q);
+    if (params.role_type) qs.set('role_type', params.role_type);
+    if (params.sort_by) qs.set('sort_by', params.sort_by);
+    return request(`/candidates?${qs.toString()}`);
+  },
+  getCandidateStats: () => request('/candidates/stats'),
   getCandidate: (id) => request(`/candidates/${id}`),
   deleteCandidate: (id) => request(`/candidates/${id}`, { method: 'DELETE' }),
+  updateCandidate: (id, data) => request(`/candidates/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  updateCandidateTags: (id, tags) => request(`/candidates/${id}`, { method: 'PUT', body: JSON.stringify({ tags }) }),
 
   // ── 职位 ──
   getJobs: (status) => request(`/jobs?status=${status || 'active'}`),

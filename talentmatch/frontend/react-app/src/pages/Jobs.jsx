@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Table, Button, Modal, Form, Input, Select, Tag, Typography, Space,
-  Card, Row, Col, Statistic, message, Badge, Tooltip, Empty,
-  Flex, Avatar, Divider,
+  Table, Button, Modal, Form, Input, Select, Tag, Typography,
+  Card, Row, Col, message, Badge, Tooltip, Empty,
+  Flex, Avatar, Drawer, Descriptions, Divider,
 } from 'antd';
 import {
   PlusOutlined, ThunderboltOutlined, FilterOutlined,
-  SortAscendingOutlined, ClockCircleOutlined,
-  TeamOutlined, CloseCircleOutlined, WarningOutlined,
+  ClockCircleOutlined, TeamOutlined, CloseCircleOutlined, WarningOutlined,
+  EyeOutlined, EditOutlined, EnvironmentOutlined, BankOutlined, DollarOutlined,
 } from '@ant-design/icons';
 import { api } from '../api';
 
-const { Text } = Typography;
+const { Text, Title } = Typography;
 const { TextArea } = Input;
 
 const urgencyColor = { '高': 'red', '中': 'orange', '低': 'blue' };
@@ -21,17 +21,29 @@ export default function Jobs({ navigate }) {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('active');
   const [modalOpen, setModalOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [detailJob, setDetailJob] = useState(null);
   const [form] = Form.useForm();
 
   const loadData = () => {
     setLoading(true);
-    api.getJobs(status).then(d => {
+    api.getJobs(status === 'all' ? '' : status).then(d => {
       setData(d || []);
       setLoading(false);
     }).catch(() => setLoading(false));
   };
 
   useEffect(() => { loadData(); }, [status]);
+
+  const openDetail = async (record) => {
+    try {
+      const d = await api.getJob(record.id);
+      setDetailJob(d || record);
+    } catch {
+      setDetailJob(record);
+    }
+    setDrawerOpen(true);
+  };
 
   const columns = [
     {
@@ -40,7 +52,7 @@ export default function Jobs({ navigate }) {
       key: 'title',
       width: 250,
       render: (v, r) => (
-        <Flex vertical>
+        <Flex vertical style={{ cursor: 'pointer' }} onClick={() => openDetail(r)}>
           <Text strong style={{ fontSize: 13, color: '#262626' }}>{v || '未命名职位'}</Text>
           <Text type="secondary" style={{ fontSize: 11 }}>
             {r.company || ''}
@@ -95,21 +107,26 @@ export default function Jobs({ navigate }) {
     {
       title: '操作',
       key: 'action',
-      width: 100,
+      width: 130,
       align: 'center',
       render: (_, record) => (
-        <Tooltip title="智能匹配候选人">
-          <Button
-            type="primary"
-            ghost
-            size="small"
-            icon={<ThunderboltOutlined />}
-            onClick={() => navigate('match', { jobId: record.id })}
-            style={{ borderRadius: 6 }}
-          >
-            匹配
-          </Button>
-        </Tooltip>
+        <Flex gap={4} justify="center">
+          <Tooltip title="查看详情">
+            <Button type="text" size="small" icon={<EyeOutlined />} onClick={(e) => { e.stopPropagation(); openDetail(record); }} />
+          </Tooltip>
+          <Tooltip title="智能匹配">
+            <Button
+              type="primary"
+              ghost
+              size="small"
+              icon={<ThunderboltOutlined />}
+              onClick={(e) => { e.stopPropagation(); navigate('match', { jobId: record.id }); }}
+              style={{ borderRadius: 6 }}
+            >
+              匹配
+            </Button>
+          </Tooltip>
+        </Flex>
       ),
     },
   ];
@@ -123,7 +140,7 @@ export default function Jobs({ navigate }) {
       form.resetFields();
       loadData();
     } catch (e) {
-      if (e.message) message.error('创建失败');
+      if (e.message) message.error('创建失败: ' + e.message);
     }
   };
 
@@ -187,7 +204,6 @@ export default function Jobs({ navigate }) {
                   { value: 'all', label: '全部职位' },
                 ]}
               />
-              <Button size="small" icon={<FilterOutlined />}>更多筛选</Button>
             </Flex>
           </Col>
           <Col>
@@ -248,9 +264,9 @@ export default function Jobs({ navigate }) {
           <Form.Item name="urgency" label="紧急程度">
             <Select
               options={[
-                { value: '高', label: <Tag color="red">高</Tag> },
-                { value: '中', label: <Tag color="orange">中</Tag> },
-                { value: '低', label: <Tag color="blue">低</Tag> },
+                { value: '高', label: '高' },
+                { value: '中', label: '中' },
+                { value: '低', label: '低' },
               ]}
             />
           </Form.Item>
@@ -259,6 +275,104 @@ export default function Jobs({ navigate }) {
           </Form.Item>
         </Form>
       </Modal>
+
+      {/* Job Detail Drawer */}
+      <Drawer
+        title={null}
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        width={600}
+        styles={{ body: { padding: '20px 24px' } }}
+      >
+        {detailJob && (
+          <>
+            <Title level={4} style={{ marginBottom: 4 }}>{detailJob.title || '未命名职位'}</Title>
+            <Flex gap={8} wrap="wrap" style={{ marginBottom: 16 }}>
+              {detailJob.company && (
+                <Text type="secondary"><BankOutlined style={{ marginRight: 4 }} />{detailJob.company}</Text>
+              )}
+              {detailJob.location && (
+                <Text type="secondary"><EnvironmentOutlined style={{ marginRight: 4 }} />{detailJob.location}</Text>
+              )}
+              {detailJob.salary_range && (
+                <Text type="secondary"><DollarOutlined style={{ marginRight: 4 }} />{detailJob.salary_range}</Text>
+              )}
+              {detailJob.urgency && (
+                <Tag color={urgencyColor[detailJob.urgency] || 'default'}>{detailJob.urgency}紧急</Tag>
+              )}
+              {detailJob.status && (
+                <Badge status={detailJob.status === 'active' ? 'success' : 'default'} text={detailJob.status === 'active' ? '活跃' : '关闭'} />
+              )}
+            </Flex>
+
+            <Divider style={{ margin: '12px 0' }} />
+
+            {detailJob.description && (
+              <div style={{ marginBottom: 16 }}>
+                <Text strong style={{ fontSize: 13, display: 'block', marginBottom: 6 }}>职位描述</Text>
+                <Text style={{ fontSize: 13, lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{detailJob.description}</Text>
+              </div>
+            )}
+
+            {detailJob.required_skills && (
+              <div style={{ marginBottom: 16 }}>
+                <Text strong style={{ fontSize: 13, display: 'block', marginBottom: 6 }}>必需技能</Text>
+                <Flex gap={4} wrap="wrap">
+                  {(typeof detailJob.required_skills === 'string' ? JSON.parse(detailJob.required_skills || '[]') : (detailJob.required_skills || []))
+                    .map((s, i) => <Tag key={i} color="blue" style={{ borderRadius: 4 }}>{s}</Tag>)}
+                </Flex>
+              </div>
+            )}
+
+            {detailJob.preferred_skills && (
+              <div style={{ marginBottom: 16 }}>
+                <Text strong style={{ fontSize: 13, display: 'block', marginBottom: 6 }}>加分技能</Text>
+                <Flex gap={4} wrap="wrap">
+                  {(typeof detailJob.preferred_skills === 'string' ? JSON.parse(detailJob.preferred_skills || '[]') : (detailJob.preferred_skills || []))
+                    .map((s, i) => <Tag key={i} color="green" style={{ borderRadius: 4 }}>{s}</Tag>)}
+                </Flex>
+              </div>
+            )}
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 24px', marginBottom: 16 }}>
+              {detailJob.min_years_experience !== undefined && (
+                <div>
+                  <Text type="secondary" style={{ fontSize: 10, display: 'block' }}>最低经验</Text>
+                  <Text strong>{detailJob.min_years_experience}年</Text>
+                </div>
+              )}
+              {detailJob.education && (
+                <div>
+                  <Text type="secondary" style={{ fontSize: 10, display: 'block' }}>学历要求</Text>
+                  <Text strong>{detailJob.education}</Text>
+                </div>
+              )}
+              {detailJob.employment_type && (
+                <div>
+                  <Text type="secondary" style={{ fontSize: 10, display: 'block' }}>雇佣类型</Text>
+                  <Text strong>{detailJob.employment_type}</Text>
+                </div>
+              )}
+              {detailJob.department && (
+                <div>
+                  <Text type="secondary" style={{ fontSize: 10, display: 'block' }}>部门</Text>
+                  <Text strong>{detailJob.department}</Text>
+                </div>
+              )}
+            </div>
+
+            <Button
+              type="primary"
+              icon={<ThunderboltOutlined />}
+              block
+              style={{ borderRadius: 6, height: 40 }}
+              onClick={() => { setDrawerOpen(false); navigate('match', { jobId: detailJob.id }); }}
+            >
+              立即匹配候选人
+            </Button>
+          </>
+        )}
+      </Drawer>
     </div>
   );
 }

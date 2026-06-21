@@ -7,7 +7,7 @@ from typing import List, Optional, Set
 from loguru import logger
 
 from job_parser.parser import JobParser
-from matching.matcher import MatchEngine
+from matching.unified_engine import UnifiedMatchEngine, candidate_from_storage, job_from_storage
 from storage.db import Storage
 from bot.feishu_client import FeishuClient
 
@@ -20,7 +20,7 @@ class MatchPipeline:
         self.storage = storage
         self.feishu = feishu
         self.job_parser = JobParser(api_key=api_key, model=model)
-        self.match_engine = MatchEngine(api_key=api_key, model=model)
+        self.match_engine = UnifiedMatchEngine()
 
     def match_jd(self, jd_text: str, chat_id: str = "", source: str = "feishu",
                  use_llm: bool = False, top_k: int = 10) -> dict:
@@ -38,7 +38,9 @@ class MatchPipeline:
             candidates = []
 
             # Strategy A: Vector search on full JD text
-            vec_results = self.storage.search_candidates_vector(jd_text, limit=top_k * 2)
+            vec_results = []
+            if hasattr(self.storage, 'search_candidates_vector'):
+                vec_results = self.storage.search_candidates_vector(jd_text, limit=top_k * 2)
             for c in vec_results:
                 cid = c.get("id", "")
                 if cid and cid not in seen_ids:
@@ -50,7 +52,8 @@ class MatchPipeline:
             for skill in required:
                 if not skill.strip():
                     continue
-                skill_results = self.storage.search_candidates_text(skill, limit=3)
+                search_fn = getattr(self.storage, 'search_candidates_text', self.storage.search_candidates)
+                skill_results = search_fn(skill, limit=3) if search_fn.__name__ == 'search_candidates_text' else search_fn(skill, limit=3)
                 for c in skill_results:
                     cid = c.get("id", "")
                     if cid and cid not in seen_ids:
@@ -59,10 +62,11 @@ class MatchPipeline:
 
             # Strategy C: If too few candidates, broaden search
             if len(candidates) < 5 and job.preferred_skills:
+                search_fn = getattr(self.storage, 'search_candidates_text', self.storage.search_candidates)
                 for skill in job.preferred_skills[:3]:
                     if not skill.strip():
                         continue
-                    broad_results = self.storage.search_candidates_text(skill, limit=3)
+                    broad_results = search_fn(skill, limit=3) if search_fn.__name__ == 'search_candidates_text' else search_fn(skill, limit=3)
                     for c in broad_results:
                         cid = c.get("id", "")
                         if cid and cid not in seen_ids:
@@ -85,21 +89,27 @@ class MatchPipeline:
                 if not c_data:
                     continue
 
-                if use_llm:
-                    score = self.match_engine.match_with_llm(c_data, job_data)
-                else:
-                    score = self.match_engine.compute_match(c_data, job_data)
+                cv = candidate_from_storage(c_data)
+                jv = job_from_storage(job_data)
+                result = self.match_engine.compute_match(cv, jv)
 
-                match_data = score.model_dump() if hasattr(score, 'model_dump') else {}
-                match_data["candidate_id"] = c["id"]
-                match_data["job_id"] = jid
-                match_data["candidate_name"] = c_data.get("candidate_name",
-                    c_data.get("name", "未知"))
-                match_data["current_role"] = c_data.get("current_role", "")
-                match_data["current_company"] = c_data.get("current_company", "")
-                match_data["salary_current"] = c_data.get("salary_current", "")
-                match_data["salary_expected"] = c_data.get("salary_expected", "")
-                match_data["years_experience"] = c_data.get("years_experience", 0)
+                match_data = {
+                    "candidate_id": c["id"],
+                    "job_id": jid,
+                    "overall_score": result.overall_score,
+                    "candidate_name": result.candidate_name,
+                    "job_title": result.job_title,
+                    "current_role": c_data.get("current_role", ""),
+                    "current_company": c_data.get("current_company", ""),
+                    "matched_skills": result.matched_skills,
+                    "missing_skills": result.missing_skills,
+                    "recommendation": result.recommendation,
+                    "explanation": result.explanation,
+                    "dimensions": [
+                        {"name": d.name, "score": d.score, "weight": d.weight, "evidence": d.evidence}
+                        for d in result.dimensions
+                    ],
+                }
 
                 self.storage.save_match(match_data)
                 matches.append(match_data)

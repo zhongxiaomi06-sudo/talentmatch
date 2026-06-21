@@ -5,10 +5,10 @@ from fastapi import APIRouter, HTTPException, Body, Query
 from pydantic import BaseModel, Field
 from loguru import logger
 from storage import get_storage
-from matching.engine import MatchEngine
+from matching.unified_engine import UnifiedMatchEngine, candidate_from_storage, job_from_storage
 
 router = APIRouter(tags=["match"])
-_engine = MatchEngine.default_engine()
+_engine = UnifiedMatchEngine()
 
 COMMON_TECH_SKILLS = [
     'Python', 'Java', 'React', 'SQL', 'PyTorch', 'TensorFlow', 'Spring',
@@ -65,20 +65,27 @@ async def fast_match(req: FastMatchRequest):
             full = get_storage().get_candidate(c['id'])
             if not full:
                 continue
-            ms = _engine.compute(full, job)
+            cv = candidate_from_storage(full)
+            jv = job_from_storage({"required_skills": job["required_skills"],
+                                   "preferred_skills": job["preferred_skills"],
+                                   "min_years_experience": job["min_years_experience"],
+                                   "max_years_experience": job.get("max_years_experience", 99),
+                                   "salary_range": job.get("salary_range", ""),
+                                   "title": job["title"],
+                                   "company": job["company"]})
+            result = _engine.compute_match(cv, jv)
             results.append({
                 "candidate_id": c['id'],
                 "candidate_name": full.get("name", "未知"),
                 "current_role": full.get("current_role", ""),
                 "current_company": full.get("current_company", ""),
-                "overall_score": ms.overall_score,
-                "skill_score": ms.skill_score,
-                "experience_score": ms.experience_score,
-                "matched_skills": ms.matched_skills,
-                "missing_skills": ms.missing_skills,
-                "strengths": ms.strengths,
-                "gaps": ms.gaps,
-                "recommendation": ms.recommendation,
+                "overall_score": result.overall_score,
+                "matched_skills": result.matched_skills,
+                "missing_skills": result.missing_skills,
+                "recommendation": result.recommendation,
+                "explanation": result.explanation,
+                "dimensions": [{"name": d.name, "score": d.score, "weight": d.weight, "evidence": d.evidence}
+                               for d in result.dimensions],
             })
 
         results.sort(key=lambda m: m["overall_score"], reverse=True)
@@ -90,16 +97,18 @@ async def fast_match(req: FastMatchRequest):
             job_id = f"fast_{datetime.now().strftime('%Y%m%d%H%M%S')}"
             for r in results[:limit]:
                 mid = str(uuid.uuid4())
+                dim_score = {d.name: d.score for d in result.dimensions}
                 conn.execute(
-                    """INSERT OR IGNORE INTO matches 
+                    """INSERT OR IGNORE INTO matches
                        (id, candidate_id, job_id, overall_score, skill_score, experience_score,
-                        matched_skills, missing_skills, strengths, gaps, reasoning, recommendation, created_at)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        matched_skills, missing_skills, reasoning, recommendation, created_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (mid, r["candidate_id"], job_id,
-                     r["overall_score"], r["skill_score"], r["experience_score"],
+                     r["overall_score"],
+                     dim_score.get("skill_match", 0.0),
+                     dim_score.get("experience", 0.0),
                      json.dumps(r["matched_skills"]), json.dumps(r["missing_skills"]),
-                     json.dumps(r["strengths"]), json.dumps(r["gaps"]),
-                     f"快速匹配: {r['candidate_name']} ({r['recommendation']})",
+                     r.get("explanation", "")[:500],
                      r["recommendation"], now)
                 )
             conn.commit()
@@ -117,17 +126,15 @@ async def fast_match(req: FastMatchRequest):
 @router.post("/reload-rules")
 async def reload_rules():
     try:
-        _engine.reload_rules()
-        return {"status": "ok", "message": "规则配置已重新加载"}
+        _engine.save_weights()
+        return {"status": "ok", "message": "权重已保存到 scoring_weights.json"}
     except Exception as e:
-        raise HTTPException(500, f"规则重载失败: {str(e)[:200]}")
+        raise HTTPException(500, f"权重保存失败: {str(e)[:200]}")
 
 
 @router.get("/match-rules")
 async def get_match_rules():
-    rules_info = [{"name": r.name, "weight": r.weight} for r in _engine.rules]
-    return {"rules": rules_info, "total_rules": len(rules_info),
-            "total_weight": round(sum(r.weight for r in _engine.rules), 2)}
+    return {"weights": _engine.weights, "total_weight": round(sum(_engine.weights.values()), 2)}
 
 
 def _extract_years(text: str) -> int:

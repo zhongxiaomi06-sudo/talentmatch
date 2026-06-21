@@ -616,7 +616,7 @@ class TestTTCPipeline(unittest.TestCase):
     """Run pipeline against real TTC resumes to verify parsing accuracy"""
 
     def setUp(self):
-        self.ttc_dir = "/Users/ashley/Downloads/ttc系统数据"
+        self.ttc_dir = os.environ.get("TTC_DIR", "")
         self.report = {"total": 0, "passed": 0, "failed": 0, "details": []}
     
     def test_01_ttc_directory_exists(self):

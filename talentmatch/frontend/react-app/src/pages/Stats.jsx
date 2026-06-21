@@ -39,7 +39,7 @@ export default function Stats() {
       {/* KPI Row */}
       <Row gutter={[14, 14]}>
         <Col xs={12} sm={12} md={6}>
-          <Card style={{ borderRadius: 8 }} bodyStyle={{ padding: '16px 18px' }}>
+          <Card style={{ borderRadius: 8 }} styles={{ body: { padding: '16px 18px' } }}>
             <Statistic
               title={<Text type="secondary" style={{ fontSize: 11 }}>总阅读量</Text>}
               value={data?.views || 0}
@@ -49,7 +49,7 @@ export default function Stats() {
           </Card>
         </Col>
         <Col xs={12} sm={12} md={6}>
-          <Card style={{ borderRadius: 8 }} bodyStyle={{ padding: '16px 18px' }}>
+          <Card style={{ borderRadius: 8 }} styles={{ body: { padding: '16px 18px' } }}>
             <Statistic
               title={<Text type="secondary" style={{ fontSize: 11 }}>平均停留(分钟)</Text>}
               value={((data?.dwell_min || 0)).toFixed(1)}
@@ -59,7 +59,7 @@ export default function Stats() {
           </Card>
         </Col>
         <Col xs={12} sm={12} md={6}>
-          <Card style={{ borderRadius: 8 }} bodyStyle={{ padding: '16px 18px' }}>
+          <Card style={{ borderRadius: 8 }} styles={{ body: { padding: '16px 18px' } }}>
             <Statistic
               title={<Text type="secondary" style={{ fontSize: 11 }}>认可</Text>}
               value={data?.likes || 0}
@@ -69,7 +69,7 @@ export default function Stats() {
           </Card>
         </Col>
         <Col xs={12} sm={12} md={6}>
-          <Card style={{ borderRadius: 8 }} bodyStyle={{ padding: '16px 18px' }}>
+          <Card style={{ borderRadius: 8 }} styles={{ body: { padding: '16px 18px' } }}>
             <Statistic
               title={<Text type="secondary" style={{ fontSize: 11 }}>不认可</Text>}
               value={data?.dislikes || 0}

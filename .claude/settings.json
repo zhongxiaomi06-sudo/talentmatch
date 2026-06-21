@@ -1,0 +1,78 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat /Users/ashley/Documents/简历的工作信息/CLAUDE.md 2>/dev/null"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '[HOOK] 代码已修改 — 请确保完成: 测试→构建→部署→验证'"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash(bash deploy.sh*)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sleep 3 && curl -sf https://yorkteam.cn/health && echo ' [DEPLOY HEALTHY]' || echo ' [DEPLOY CHECK FAILED]'"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(curl:*)",
+      "Bash(grep:*)",
+      "Bash(find:*)",
+      "Bash(git:*)",
+      "Bash(pytest:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(systemctl:*)",
+      "Bash(python:*)",
+      "Bash(python3:*）",
+      "Bash(echo:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(wc:*)",
+      "Bash(mkdir:*)",
+      "Bash(rm:*)",
+      "Bash(cd:*)",
+      "Bash(source:*)",
+      "Bash(pip:*)",
+      "Bash(pip3:*)",
+      "Bash(rsync:*)",
+      "Bash(diff:*)",
+      "Bash(ruff:*)",
+      "Skill(lark-skill-maker)",
+      "Skill(lark-base)",
+      "Skill(lark-doc)",
+      "Skill(lark-drive)",
+      "Skill(lark-im)",
+      "Skill(lark-contact)",
+      "Skill(lark-calendar)"
+    ]
+  },
+  "env": {
+    "TALENTMATCH_SERVER": "47.110.93.137",
+    "TALENTMATCH_DOMAIN": "yorkteam.cn",
+    "TALENTMATCH_DEPLOY_PATH": "/opt/talentmatch",
+    "TALENTMATCH_SERVICE": "talentmatch"
+  }
+}

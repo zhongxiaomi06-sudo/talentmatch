@@ -14,7 +14,7 @@ from .handlers import (
 router = APIRouter(prefix="/webhook", tags=["feishu"])
 
 
-async def _handle_post_message(feishu, message, message_id, chat_id, user_id, chat_type,
+async def _handle_post_message(feishu, message_id, chat_id, user_id, chat_type,
                                 match_pipeline, resume_pipeline):
     """Handle rich-text post messages by extracting text"""
     content = json.loads(message.get("content", "{}"))
@@ -67,17 +67,17 @@ async def webhook_event(request: Request):
         return JSONResponse({"code": 500, "message": "Feishu client not ready"})
 
     if msg_type == "file":
-        await handle_file_message(feishu, message, message_id, chat_id,
+        await handle_file_message(feishu, message_id, chat_id,
                                    user_id, chat_type, resume_pipeline)
     elif msg_type == "image":
-        await handle_image_message(feishu, message, message_id, chat_id,
+        await handle_image_message(feishu, message_id, chat_id,
                                     user_id, resume_pipeline)
     elif msg_type == "text":
-        await handle_text_message(feishu, message, message_id, chat_id,
+        await handle_text_message(feishu, message_id, chat_id,
                                    user_id, chat_type, match_pipeline,
                                    resume_pipeline)
     elif msg_type == "post":
-        await _handle_post_message(feishu, message, message_id, chat_id,
+        await _handle_post_message(feishu, message_id, chat_id,
                                     user_id, chat_type, match_pipeline,
                                     resume_pipeline)
     elif msg_type == "audio":

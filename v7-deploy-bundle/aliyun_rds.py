@@ -23,20 +23,20 @@ class AliyunRDS:
       RDS_TYPE=mysql|postgresql
       RDS_HOST=<内网地址>
       RDS_PORT=3306|5432
-      RDS_USER=nick0539028287
-      RDS_PASSWORD=yorkandmia2026
+      RDS_USER=<your-rds-user>
+      RDS_PASSWORD=<your-rds-password>
       RDS_DATABASE=recruit_bot
-      RDS_INSTANCE_ID=1878169499454871
+      RDS_INSTANCE_ID=<your-instance-id>
     """
     
     def __init__(self):
         self.type = os.getenv("RDS_TYPE", "mysql")
         self.host = os.getenv("RDS_HOST", "")
         self.port = int(os.getenv("RDS_PORT", "3306"))
-        self.user = os.getenv("RDS_USER", "nick0539028287")
-        self.password = os.getenv("RDS_PASSWORD", "yorkandmia2026")
+        self.user = os.getenv("RDS_USER", "")
+        self.password = os.getenv("RDS_PASSWORD", "")
         self.database = os.getenv("RDS_DATABASE", "recruit_bot")
-        self.instance_id = os.getenv("RDS_INSTANCE_ID", "1878169499454871")
+        self.instance_id = os.getenv("RDS_INSTANCE_ID", "")
         self._conn = None
         self._available = False
     
@@ -237,6 +237,7 @@ class AliyunRDS:
         
         conn.commit()
         cursor.close()
+        self.close()
         logger.info("RDS Schema 初始化完成")
     
     def bulk_insert_training_data(self, samples: list, batch_size: int = 1000):
@@ -291,6 +292,7 @@ class AliyunRDS:
                 logger.info(f"  已写入 {count}/{len(samples)} 条...")
         
         cursor.close()
+        self.close()
         logger.info(f"批量插入完成: {count} 条")
         return count
     
@@ -312,10 +314,10 @@ if __name__ == "__main__":
         print("    RDS_TYPE=mysql")
         print("    RDS_HOST=rm-xxxxx.mysql.rds.aliyuncs.com")
         print("    RDS_PORT=3306")
-        print("    RDS_USER=nick0539028287")
-        print("    RDS_PASSWORD=yorkandmia2026")
+        print("    RDS_USER=<your-rds-user>")
+        print("    RDS_PASSWORD=<your-rds-password>")
         print("    RDS_DATABASE=recruit_bot")
-        print("    RDS_INSTANCE_ID=1878169499454871")
+        print("    RDS_INSTANCE_ID=<your-instance-id>")
         print()
         print("💡 请从阿里云 DMS 控制台获取内网地址和端口")
         sys.exit(1)
