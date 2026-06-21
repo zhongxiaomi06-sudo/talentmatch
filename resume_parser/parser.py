@@ -341,27 +341,28 @@ class ResumeParser:
         lines = text.split('\n')
         text_lower = text.lower()
 
-        # Name: first non-title line with 2-4 Chinese chars
-        skip_kw = ['简历', 'resume', '求职', 'email', '@', 'http', 'tel', 'phone',
-                   '技能', '专业技能', '核心优势', '工作经验', '项目经验', '教育背景',
-                   '自我评价', '工作经历', '个人简介', '意向', '求职意向', '基本信息',
-                   '期望薪资', '到岗时间', '个人作品', '关于我', '简介']
+      # Name: extract Chinese name from ANY format (supports "I'M HULU 胡璐" / "John 张三")
+        skip_kw = ['\u7b80\u5386', 'resume', '\u6c42\u804c', 'email', '@', 'http', 'tel', 'phone',
+                   '\u6280\u80fd', '\u4e13\u4e1a\u6280\u80fd', '\u6838\u5fc3\u4f18\u52bf', '\u5de5\u4f5c\u7ecf\u9a8c', '\u9879\u76ee\u7ecf\u9a8c', '\u6559\u80b2\u80cc\u666f',
+                   '\u81ea\u6211\u8bc4\u4ef7', '\u5de5\u4f5c\u7ecf\u5386', '\u4e2a\u4eba\u7b80\u4ecb', '\u610f\u5411', '\u6c42\u804c\u610f\u5411', '\u57fa\u672c\u4fe1\u606f',
+                   '\u671f\u671b\u85aa\u8d44', '\u5230\u5c97\u65f6\u95f4', '\u4e2a\u4eba\u4f5c\u54c1', '\u5173\u4e8e\u6211', '\u7b80\u4ecb']
         for line in lines[:15]:
             line = line.strip()
             if not line:
                 continue
             if any(kw in line for kw in skip_kw):
                 continue
-            name_chars = re.findall(r'[\u4e00-\u9fa5]', line)
-            if 2 <= len(name_chars) <= 4 and len(name_chars) >= len(line.replace(' ', '')) * 0.5:
-                if len(line.replace(' ', '')) <= 6:
-                    result['candidate_name'] = line.strip()
-                    break
+            # \u4f18\u5148\u4ece\u6df7\u5408\u683c\u5f0f\u4e2d\u63d0\u53d6\u4e2d\u6587\u540d (\u5982 "I\'M HULU \u80e1\u7490" \u2192 "\u80e1\u7490")
+            cn = re.findall(r'[\u4e00-\u9fa5]{2,4}', line)
+            if cn:
+                result['candidate_name'] = cn[0]
+                break
+            # \u7eaf\u82f1\u6587\u540d\u56de\u9000 (only if no Chinese found in this line)
             en_match = re.match(r'^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?$', line.strip())
             if en_match:
                 result['candidate_name'] = line.strip()
                 break
-        
+
         # Fallback: try extracting from lines with 2-4 pure Chinese chars
         if not result['candidate_name']:
             # Extended noise keywords that should NEVER be a name

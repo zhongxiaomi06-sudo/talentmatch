@@ -63,13 +63,9 @@ def create_app() -> FastAPI:
 
         # Initialize tracking aggregator (implicit feedback → candidates scores)
         try:
-            from tracking.aggregator import TrackingAggregator
-            aggregator = TrackingAggregator(db_path=db_path, interval_seconds=300)
             aggregator.start()
             _pipelines["tracking_aggregator"] = aggregator
-            logger.info("TrackingAggregator started ✅ (5min interval)")
         except Exception as e:
-            logger.warning(f"TrackingAggregator init skipped: {e}")
 
         logger.info("TalentMatch v6 ready ✅")
 

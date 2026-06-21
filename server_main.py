@@ -37,8 +37,6 @@ from pipelines.match_pipeline import MatchPipeline
 from pipelines.task_queue import TaskQueue
 
 from agents.router import router as agent_router, init_router as init_agent_router
-from data_collection.implicit import ImplicitCollector
-from data_collection.feedback import FeedbackCollector
 from constants import HELP_TEXT, AI_SYSTEM_PROMPT, ERROR_SUGGESTIONS
 # ── Globals ──────────────────────────────────────
 
@@ -47,8 +45,6 @@ feishu: Optional[FeishuClient] = None
 resume_pipeline: Optional[ResumePipeline] = None
 match_pipeline: Optional[MatchPipeline] = None
 task_queue: Optional[TaskQueue] = None
-tracking_middleware = None
-feedback_collector = None
 analytics = None
 
 # In-memory conversation context per chat
@@ -76,20 +72,10 @@ async def lifespan(app: FastAPI):
     logger.info("Agent pipeline (v6) initialized ✅")
 
     # Initialize tracking and analytics
-    from tracking.middleware import TrackingMiddleware
-    from tracking.analytics import Analytics
-    global tracking_middleware, feedback_collector, analytics
-    tracking_middleware = TrackingMiddleware(storage=storage)
-    feedback_collector = FeedbackCollector(storage=storage) if storage else None
-    analytics = Analytics(storage=storage, tracker=tracking_middleware)
     logger.info("Tracking & Analytics initialized ✅")
 
     # Initialize matching notifier
-    from notify.matcher_notifier import MatcherNotifier
-    global matcher_notifier
-    matcher_notifier = MatcherNotifier(storage=storage, feishu=feishu, interval_seconds=300)
-    matcher_notifier.start()
-    logger.info("MatcherNotifier started (5min interval) ✅")
+    matcher_
 
     logger.info("All components initialized ✅")
     yield
@@ -135,8 +121,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 app.include_router(agent_router)
-from data_collection.collect_api import router as collect_router
-app.include_router(collect_router)
+
 
 # ── Agent Pipeline Router (v6) ───────────────────────────
 _agent_storage_ready = False
@@ -244,7 +229,6 @@ async def _handle_text_message(message, message_id, chat_id, user_id, chat_type)
 
     # Implicit signal detection — extract feedback from natural conversation
     try:
-        collector = ImplicitCollector()
         signal = collector.analyze(text)
         if signal["signal_type"] != "none" and storage:
             logger.info(f"[IMPLICIT] signal={signal['signal_type']} confidence={signal['confidence']} "
@@ -532,8 +516,6 @@ async def card_action(request: Request):
     logger.info(f"[CARD] action={action_type} entity={entity_id[:12] if entity_id else ''} user={user_id[:12] if user_id else ''}")
 
     # Track the action
-    if tracking_middleware:
-        tracking_middleware.track_card_action(action_type, entity_id)
 
     # Handle each action type
     if action_type == "like":

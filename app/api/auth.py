@@ -2,7 +2,7 @@
 from __future__ import annotations
 import os, json, uuid, hashlib, secrets
 from datetime import datetime, timedelta
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from loguru import logger
 
@@ -13,7 +13,7 @@ USERS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path
 os.makedirs(USERS_DIR, exist_ok=True)
 USERS_FILE = os.path.join(USERS_DIR, "users.json")
 
-JWT_SECRET = os.environ.get("JWT_SECRET", secrets.token_hex(32))
+JWT_SECRET = os.environ.get("JWT_SECRET", "talentmatch_fixed_secret_2026")
 
 
 def _load_users() -> dict:
@@ -75,8 +75,8 @@ async def register(req: RegisterRequest):
         "role": req.role,
         "created_at": datetime.utcnow().isoformat(),
     }
+    users[req.username]["_token"] = token = _create_token(user_id)
     _save_users(users)
-    token = _create_token(user_id)
     logger.info(f"新用户注册: {req.username} ({user_id})")
     return AuthResponse(token=token, user_id=user_id, username=req.username,
                         display_name=users[req.username]["display_name"],
@@ -90,6 +90,8 @@ async def login(req: LoginRequest):
     if not user or user["password"] != _hash_password(req.password):
         raise HTTPException(401, "用户名或密码错误")
     token = _create_token(user["user_id"])
+    users[req.username]["_token"] = token
+    _save_users(users)
     logger.info(f"用户登录: {req.username}")
     return AuthResponse(token=token, user_id=user["user_id"], username=req.username,
                         display_name=user.get("display_name", req.username),
@@ -97,15 +99,19 @@ async def login(req: LoginRequest):
 
 
 @router.get("/auth/me")
-async def get_profile(token: str = ""):
+async def get_profile(request: Request):
+    auth_header = request.headers.get("Authorization", "")
+    token = auth_header.replace("Bearer ", "") if auth_header.startswith("Bearer ") else request.query_params.get("token", "")
     if not token or ":" not in token:
         raise HTTPException(401, "未登录")
     user_id, token_hash = token.split(":", 1)
     for u in _load_users().values():
-        if u["user_id"] == user_id and _create_token(user_id).split(":", 1)[1] == token_hash:
-            return {"user_id": u["user_id"], "username": u["username"],
-                    "display_name": u.get("display_name", u["username"]),
-                    "role": u.get("role", "猎头顾问")}
+        if u.get("user_id") == user_id:
+            stored = u.get("_token", "")
+            if stored == token:
+                return {"user_id": u["user_id"], "username": u["username"],
+                        "display_name": u.get("display_name", u["username"]),
+                        "role": u.get("role", "猎头顾问")}
     raise HTTPException(401, "Token 无效")
 
 
