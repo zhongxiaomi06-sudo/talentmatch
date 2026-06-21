@@ -254,7 +254,7 @@ export default function Match({ params }) {
               <Tag color="blue">{matches.length} 人</Tag>
             </Space>
           }
-          styles={{ body: { padding: 0 } }}
+          bodyStyle={{ padding: 0 }}
         >
           <Table
             dataSource={matches}

@@ -92,7 +92,7 @@ export default function Login({ onLoginSuccess }) {
           borderRadius: 16,
           boxShadow: '0 20px 60px rgba(0,0,0,0.15)',
         }}
-        styles={{ body: { padding: '32px 28px' } }}
+        bodyStyle={{ padding: '32px 28px' }}
       >
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: 24 }}>

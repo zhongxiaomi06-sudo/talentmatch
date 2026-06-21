@@ -36,7 +36,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # API_BASE — 可在下方修改为你的后端地址
-API_BASE = os.environ.get("API_BASE", "https://yorkteam.cn")
+API_BASE = "http://47.110.93.137:8878"
 TIMEOUT = httpx.Timeout(15.0)
 
 def api_get(path, params=None):

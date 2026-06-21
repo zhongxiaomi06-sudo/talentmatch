@@ -75,8 +75,8 @@ export default function Batch() {
                 value={type}
                 onChange={setType}
                 options={[
-                  { value: 'resume', label: '简历文件' },
-                  { value: 'job', label: '职位表' },
+                  { value: 'resume', label: '📄 简历文件' },
+                  { value: 'job', label: '💼 职位表' },
                 ]}
               />
 

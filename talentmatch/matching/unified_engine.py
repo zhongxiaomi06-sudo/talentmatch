@@ -530,6 +530,15 @@ class UnifiedMatchEngine:
 
 # ── 构建 CandidateVector / JobVector 的工具函数 ──────────
 
+
+def _to_str(val) -> str:
+    """Convert education/level value to string — handles JSON arrays."""
+    if isinstance(val, str):
+        return val
+    if isinstance(val, list):
+        return " ".join(str(v) for v in val)
+    return str(val) if val else ""
+
 def candidate_from_storage(record: dict) -> CandidateVector:
     """从 Storage 层返回的 dict 构建 CandidateVector"""
     skills = record.get("skills", "[]")
@@ -555,8 +564,8 @@ def candidate_from_storage(record: dict) -> CandidateVector:
         name=record.get("name", ""),
         skills=skills,
         years_experience=int(record.get("years_experience", 0) or 0),
-        education=record.get("education", ""),
-        education_level=record.get("education_level", record.get("education", "")),
+        education=_to_str(record.get("education", "")),
+        education_level=_to_str(record.get("education_level", record.get("education", ""))),
         school_tier=record.get("school_tier", ""),
         current_company=record.get("current_company", ""),
         company_tier=record.get("company_tier", ""),

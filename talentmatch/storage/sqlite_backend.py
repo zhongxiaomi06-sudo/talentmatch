@@ -440,16 +440,68 @@ class SqliteBackend(StorageBackend):
     # ══════════════════════════════════════════════════════
 
     def save_feedback(self, entity_type: str, entity_id: str, feedback_type: str,
-                      feedback_text: str = "", user_id: str = "") -> str:
+                      feedback_text: str = "", user_id: str = "", reason_tags: list = None) -> str:
+        import json as _json
         fid = str(uuid.uuid4())
+        tags_json = _json.dumps(reason_tags or [], ensure_ascii=False)
         conn = self._get_conn()
-        conn.execute(
-            "INSERT INTO feedback (id, entity_type, entity_id, feedback_type, feedback_text, user_id) VALUES (?,?,?,?,?,?)",
-            (fid, entity_type, entity_id, feedback_type, feedback_text, user_id)
-        )
-        conn.commit()
-        conn.close()
+        try:
+            conn.execute(
+                "INSERT INTO feedback (id, entity_type, entity_id, feedback_type, feedback_text, user_id, reason_tags) VALUES (?,?,?,?,?,?,?)",
+                (fid, entity_type, entity_id, feedback_type, feedback_text, user_id, tags_json)
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
         return fid
+
+    # ══════════════════════════════════════════════════════
+    # Messages
+    # ══════════════════════════════════════════════════════
+
+    def get_messages(self, user_id: str = "", limit: int = 50, offset: int = 0) -> list:
+        conn = self._get_conn()
+        try:
+            if user_id:
+                rows = conn.execute(
+                    "SELECT * FROM messages WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                    (user_id, limit, offset)
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM messages ORDER BY created_at DESC LIMIT ? OFFSET ?",
+                    (limit, offset)
+                ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+    def get_unread_count(self, user_id: str = "") -> int:
+        conn = self._get_conn()
+        try:
+            try:
+                # Try with read column
+                sql = "SELECT COUNT(*) FROM messages WHERE read = 0"
+                params = ()
+                if user_id:
+                    sql += " AND user_id = ?"
+                    params = (user_id,)
+                row = conn.execute(sql, params).fetchone()
+                return row[0] if row else 0
+            except Exception:
+                # Fallback: count all messages as read
+                sql = "SELECT COUNT(*) FROM messages"
+                params = ()
+                if user_id:
+                    sql += " WHERE user_id = ?"
+                    params = (user_id,)
+                row = conn.execute(sql, params).fetchone()
+                return row[0] if row else 0
+        finally:
+            conn.close()
 
     # ══════════════════════════════════════════════════════
     # Interview Plans
