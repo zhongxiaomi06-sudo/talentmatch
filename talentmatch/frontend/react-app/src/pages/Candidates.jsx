@@ -416,7 +416,8 @@ export default function Candidates({ params, navigate }) {
     setLoading(true);
     api.getCandidates(searchText || undefined)
       .then(d => {
-        let sorted = d || [];
+        let arr = Array.isArray(d) ? d : (d?.items || d?.candidates || []);
+        let sorted = arr;
         if (sortBy === 'score') sorted = [...sorted].sort((a, b) => (b.ats_score || 0) - (a.ats_score || 0));
         else if (sortBy === 'name') sorted = [...sorted].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
         else if (sortBy === 'exp') sorted = [...sorted].sort((a, b) => (b.years_experience || 0) - (a.years_experience || 0));
