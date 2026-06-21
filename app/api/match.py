@@ -2,7 +2,10 @@
 import re, json, uuid
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, Body, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from fastapi import UploadFile, File
+import os
 from loguru import logger
 from storage import get_storage
 from matching.unified_engine import UnifiedMatchEngine, candidate_from_storage, job_from_storage
@@ -146,5 +149,37 @@ def _extract_salary_range(text: str) -> str:
     match = re.search(r'(\d+[Kk]?[-\s~到至]+[\d.]+[Kk万]?)', text)
     return match.group(1) if match else ""
 
+
+
+@router.post("/parse")
+async def api_parse_resume(file: UploadFile = File(...)):
+    """上传简历文件（PDF/DOCX/TXT），解析并入库"""
+    from app import _pipelines
+    upload_dir = os.environ.get("UPLOAD_DIR", "/opt/recruit-bot-v5/data/uploads")
+    os.makedirs(upload_dir, exist_ok=True)
+    file_path = os.path.join(upload_dir, file.filename)
+    try:
+        content_bytes = await file.read()
+        with open(file_path, "wb") as f:
+            f.write(content_bytes)
+    except Exception as e:
+        raise HTTPException(500, f"文件保存失败: {str(e)[:200]}")
+    
+    resume_pipeline = _pipelines.get("resume_pipeline")
+    if not resume_pipeline:
+        raise HTTPException(500, "简历解析管道未初始化")
+    
+    try:
+        result = resume_pipeline.process_file(file_path)
+    except Exception as e:
+        raise HTTPException(500, f"简历解析失败: {str(e)[:200]}")
+    
+    if result.get("status") == "ok":
+        storage = get_storage()
+        candidate = storage.get_candidate(result.get("candidate_id", ""))
+        if candidate:
+            return {"status": "ok", "candidate": candidate, "candidate_id": candidate.get("id")}
+        return {"status": "ok", "candidate_id": result.get("candidate_id")}
+    return JSONResponse(status_code=500, content=result)
 
 __all__ = ["router"]
