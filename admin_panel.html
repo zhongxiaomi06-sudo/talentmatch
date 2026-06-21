@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TalentMatch · 后台监控</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#333}
+.header{background:#1a1a2e;color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:17px;font-weight:600}
+.header .tabs{display:flex;gap:4px}
+.header .tab{padding:6px 16px;border-radius:6px;font-size:12px;cursor:pointer;color:#aaa;border:1px solid transparent;background:transparent}
+.header .tab:hover{color:#fff}
+.header .tab.active{background:#ffffff18;color:#fff;border-color:#ffffff30}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;padding:14px 24px}
+.card{background:#fff;border-radius:8px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card .label{font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+.card .value{font-size:26px;font-weight:700;color:#1a1a2e}
+.card .sub{font-size:10px;color:#aaa;margin-top:2px}
+.section{padding:0 24px 14px}
+.section h2{font-size:13px;font-weight:600;margin-bottom:8px;color:#555}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{background:#fafafa;text-align:left;padding:6px 10px;font-weight:600;color:#666;border-bottom:2px solid #eee;white-space:nowrap}
+td{padding:5px 10px;border-bottom:1px solid #f0f0f0;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr:hover{background:#f9f9ff}
+.tag{display:inline-block;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:600}
+.tag-green{background:#e6f7e6;color:#389e0d}
+.tag-blue{background:#e6f4ff;color:#1677ff}
+.tag-orange{background:#fff7e6;color:#d46b08}
+.logs{background:#1a1a2e;color:#a0ffa0;font-family:'SF Mono',monospace;font-size:10px;padding:10px 14px;border-radius:8px;max-height:300px;overflow-y:auto;line-height:1.5;white-space:pre-wrap}
+.sql-box{width:100%;background:#1a1a2e;color:#a0ffa0;font-family:'SF Mono',monospace;font-size:11px;padding:8px 12px;border-radius:8px;border:none;outline:none;resize:none}
+.pagination{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:11px}
+.pagination button{padding:4px 12px;border-radius:4px;border:1px solid #d9d9d9;background:#fff;cursor:pointer;font-size:11px}
+.pagination button:hover{background:#f0f0f0}
+.pagination .current{font-weight:600;color:#1677ff}
+.refresh{font-size:10px;color:#888;text-align:right;padding:0 24px 12px}
+.error{color:#ff4d4f;font-size:11px;padding:14px}
+.loading{text-align:center;padding:40px;color:#aaa}
+select{border:1px solid #d9d9d9;border-radius:4px;padding:4px 8px;font-size:11px}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>⚙️ TalentMatch 后台</h1>
+  <div class="tabs">
+    <span class="tab active" onclick="switchTab('dashboard')">仪表盘</span>
+    <span class="tab" onclick="switchTab('data')">数据浏览</span>
+    <span class="tab" onclick="switchTab('query')">SQL查询</span>
+    <span class="tab" onclick="switchTab('logs')">日志</span>
+  </div>
+</div>
+
+<div id="dashboard-panel"></div>
+<div id="data-panel" style="display:none"></div>
+<div id="query-panel" style="display:none"></div>
+<div id="logs-panel" style="display:none"></div>
+
+<div class="refresh">自动刷新 · <span id="last_update"></span></div>
+
+<script>
+const BASE = '/api/admin';
+let currentTab = 'dashboard';
+let currentTable = 'candidates';
+let currentPage = 1;
+let autoRefresh;
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.textContent === {dashboard:'仪表盘',data:'数据浏览',query:'SQL查询',logs:'日志'}[tab]));
+  ['dashboard','data','query','logs'].forEach(t => document.getElementById(t+'-panel').style.display = t===tab?'block':'none');
+  if (tab === 'dashboard') refreshDashboard();
+  else if (tab === 'data') refreshData();
+  else if (tab === 'logs') refreshLogs();
+}
+
+async function fetchJSON(url) {
+  try { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return await r.json(); }
+  catch(e) { return null; }
+}
+
+function timeAgo(ts) {
+  if (!ts) return '';
+  const min = Math.floor((new Date() - new Date(ts)) / 60000);
+  if (min < 1) return '刚刚';
+  if (min < 60) return `${min}分钟前`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h}小时前`;
+  return `${Math.floor(h/24)}天前`;
+}
+
+function trunc(s, n=40) {
+  if (!s) return '';
+  s = String(s);
+  return s.length > n ? s.slice(0,n)+'...' : s;
+}
+
+// ═══ DASHBOARD ═══
+async function refreshDashboard() {
+  const dash = await fetchJSON(BASE + '/dashboard');
+  const panel = document.getElementById('dashboard-panel');
+  if (!dash) { panel.innerHTML = '<div class="error">无法连接</div>'; return; }
+  
+  const counts = dash.counts || {};
+  const kpis = [
+    {l:'候选人',v:counts.candidates||0,c:'#1677ff'},
+    {l:'职位',v:counts.jobs||0,c:'#722ed1'},
+    {l:'匹配',v:counts.matches||0,c:'#52c41a'},
+    {l:'反馈',v:counts.feedback||0,c:'#fa8c16'},
+    {l:'追踪事件',v:counts.tracking||0,c:'#13c2c2'},
+    {l:'磁盘使用',v:(dash.storage?.disk_used_pct||0)+'%',c:dash.storage?.disk_used_pct>80?'#ff4d4f':'#666'},
+    {l:'DB大小',v:(dash.storage?.db_size_mb||0)+'MB',c:'#666'},
+    {l:'上传文件',v:dash.storage?.uploads_count||0,c:'#666'},
+  ];
+  
+  panel.innerHTML = `
+    <div class="grid">${kpis.map(c => 
+      `<div class="card"><div class="label">${c.l}</div><div class="value" style="color:${c.c}">${c.v}</div><div class="sub">${c.l==='磁盘使用'?'剩余 '+(dash.storage?.disk_free_gb||0)+' GB':''}</div></div>`
+    ).join('')}</div>
+    <div class="section"><h2>数据来源</h2>
+      ${Object.entries(dash.sources||{}).map(([k,v]) => `<span class="tag tag-blue" style="margin-right:6px">${k}: ${v}</span>`).join('')}
+    </div>
+    <div class="section"><h2>评分分布</h2>
+      ${Object.entries(dash.score_distribution||{}).map(([k,v]) => `<span class="tag tag-green" style="margin-right:6px">${k}: ${v}</span>`).join('')}
+    </div>
+  `;
+  document.getElementById('last_update').textContent = '仪表盘更新 ' + new Date().toLocaleTimeString();
+}
+
+// ═══ DATA BROWSER ═══
+async function refreshData() {
+  const panel = document.getElementById('data-panel');
+  
+  // Get tables list
+  const tables = await fetchJSON(BASE + '/tables');
+  if (!tables) { panel.innerHTML = '<div class="error">无法加载表列表</div>'; return; }
+  
+  const tableNames = Object.keys(tables);
+  
+  // Get current table data
+  const data = await fetchJSON(BASE + `/table/${currentTable}?page=${currentPage}&page_size=50`);
+  
+  let html = '<div class="section">';
+  html += '<h2>📋 选择表: <select onchange="selectTable(this.value)">';
+  tableNames.forEach(t => {
+    html += `<option value="${t}" ${t===currentTable?'selected':''}>${t} (${tables[t].row_count})</option>`;
+  });
+  html += '</select></h2>';
+  
+  if (data) {
+    html += `<p style="font-size:11px;color:#888;margin-bottom:6px">共 ${data.total} 行，第 ${data.page} 页</p>`;
+    html += '<div style="overflow-x:auto"><table><tr>';
+    data.columns.forEach(c => html += `<th>${c}</th>`);
+    html += '</tr>';
+    data.rows.forEach(row => {
+      html += '<tr>';
+      data.columns.forEach(c => {
+        const v = row[c];
+        const display = v === null ? '<i style="color:#ccc">NULL</i>' : v === '' ? '<i style="color:#ddd">空</i>' : trunc(String(v), 50);
+        html += `<td title="${String(v||'')}">${display}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</table></div>';
+    
+    // Pagination
+    const totalPages = Math.ceil(data.total / 50);
+    html += '<div class="pagination">';
+    html += `<button onclick="goPage(${currentPage-1})" ${currentPage<=1?'disabled':''}>上一页</button>`;
+    html += `<span class="current">${currentPage} / ${totalPages}</span>`;
+    html += `<button onclick="goPage(${currentPage+1})" ${currentPage>=totalPages?'disabled':''}>下一页</button>`;
+    html += '</div>';
+  }
+  html += '</div>';
+  
+  panel.innerHTML = html;
+}
+
+function selectTable(t) { currentTable = t; currentPage = 1; refreshData(); }
+function goPage(p) { currentPage = Math.max(1, p); refreshData(); }
+
+// ═══ SQL QUERY ═══
+async function runQuery() {
+  const sql = document.getElementById('sql-input').value.trim();
+  if (!sql) return;
+  const result = await fetchJSON(BASE + '/query?sql=' + encodeURIComponent(sql));
+  const out = document.getElementById('query-result');
+  if (!result) { out.innerHTML = '<div class="error">查询失败</div>'; return; }
+  if (result.columns && result.rows) {
+    let h = `<p style="font-size:11px;color:#888;margin-bottom:6px">${result.total} 行</p><div style="overflow-x:auto"><table><tr>`;
+    result.columns.forEach(c => h += `<th>${c}</th>`);
+    h += '</tr>';
+    result.rows.forEach(row => {
+      h += '<tr>';
+      result.columns.forEach(c => {
+        const v = row[c];
+        h += `<td title="${String(v||'')}">${v === null ? '<i style="color:#ccc">NULL</i>' : trunc(String(v), 60)}</td>`;
+      });
+      h += '</tr>';
+    });
+    h += '</table></div>';
+    out.innerHTML = h;
+  } else {
+    out.innerHTML = '<p style="color:#52c41a">✅ 执行成功</p>';
+  }
+}
+
+function loadQueryPanel() {
+  document.getElementById('query-panel').innerHTML = `
+    <div class="section">
+      <h2>🔍 只读 SQL 查询 <span style="font-weight:400;color:#888;font-size:10px">(仅 SELECT)</span></h2>
+      <textarea id="sql-input" class="sql-box" rows="4" placeholder="SELECT * FROM candidates WHERE ats_score > 80 LIMIT 10"></textarea>
+      <button onclick="runQuery()" style="margin-top:8px;padding:6px 16px;background:#1677ff;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px">执行查询</button>
+      <select id="quick-sql" onchange="document.getElementById('sql-input').value=this.value;runQuery()" style="margin-left:8px">
+        <option value="">快捷查询...</option>
+        <option value="SELECT name, current_role, current_company, ats_score FROM candidates WHERE ats_score > 80 ORDER BY ats_score DESC LIMIT 20">高分候选人 (ATS>80)</option>
+        <option value="SELECT candidate_name, job_title, overall_score, created_at FROM matches ORDER BY created_at DESC LIMIT 20">最近匹配</option>
+        <option value="SELECT source, COUNT(*) as cnt FROM candidates GROUP BY source ORDER BY cnt DESC">来源分布</option>
+        <option value="SELECT role_type, COUNT(*) as cnt, ROUND(AVG(ats_score),1) as avg_ats FROM candidates WHERE role_type != '' GROUP BY role_type ORDER BY cnt DESC">工种分布</option>
+        <option value="SELECT event_type, COUNT(*) as cnt FROM tracking GROUP BY event_type ORDER BY cnt DESC">追踪事件分布</option>
+        <option value="SELECT entity_type, feedback_type, COUNT(*) as cnt FROM feedback GROUP BY entity_type, feedback_type ORDER BY cnt DESC">反馈统计</option>
+      </select>
+      <div id="query-result" style="margin-top:10px"></div>
+    </div>
+  `;
+  document.getElementById('sql-input').value = 'SELECT name, current_role, current_company, ats_score FROM candidates WHERE ats_score > 80 ORDER BY ats_score DESC LIMIT 20';
+  runQuery();
+}
+
+// ═══ LOGS ═══
+async function refreshLogs() {
+  const logs = await fetchJSON(BASE + '/errors');
+  const panel = document.getElementById('logs-panel');
+  if (logs?.lines?.length) {
+    panel.innerHTML = `<div class="section"><h2>📜 系统日志（最近错误/警告）</h2><div class="logs">${logs.lines.slice(-80).join('\n')}</div></div>`;
+  } else {
+    panel.innerHTML = `<div class="section"><h2>📜 系统日志</h2><div class="logs">✅ 无错误日志</div></div>`;
+  }
+}
+
+// ═══ INIT ═══
+refreshDashboard();
+loadQueryPanel();
+
+autoRefresh = setInterval(() => {
+  if (currentTab === 'dashboard') refreshDashboard();
+  else if (currentTab === 'logs') refreshLogs();
+}, 30000);
+
+setInterval(() => {
+  document.getElementById('last_update').textContent = new Date().toLocaleTimeString();
+}, 1000);
+</script>
+</body>
+</html>
