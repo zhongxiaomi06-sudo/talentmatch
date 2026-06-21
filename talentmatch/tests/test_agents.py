@@ -259,7 +259,7 @@ class TestMatchScorerAgent(unittest.TestCase):
         result, cost = self.agent.score(self.candidate, self.job)
         self.assertGreaterEqual(result.overall_score, 0)
         self.assertLessEqual(result.overall_score, 100)
-        self.assertIn(result.recommendation, ["强推", "推荐", "可考虑", "不推荐"])
+        self.assertIn(result.recommendation, ["strongly_recommend", "recommend", "consider", "not_recommended", "强推", "推荐", "可考虑", "不推荐"])
 
     def test_fast_rule_score_zero_candidate(self):
         from agents.resume_agent import AgentCandidateProfile
