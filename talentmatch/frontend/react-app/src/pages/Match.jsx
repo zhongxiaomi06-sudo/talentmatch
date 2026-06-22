@@ -39,7 +39,7 @@ function parseSkills(v) {
   } catch { return []; }
 }
 
-export default function Match({ params }) {
+export default function Match({ params, navigate }) {
   const [jd, setJd] = useState('');
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -445,7 +445,7 @@ export default function Match({ params }) {
 
               <Divider style={{ margin: '12px 0' }} />
               <Flex justify="end" gap={8}>
-                <Button onClick={() => detail.id && window.open(`/candidates?id=${detail.id}`, '_self')}>查看完整档案</Button>
+                <Button onClick={() => { setDetail(null); navigate('candidates', { id: detail.id }); }}>查看完整档案</Button>
                 <Button type="primary" icon={<ThunderboltOutlined />} onClick={() => setDetail(null)}>关闭</Button>
               </Flex>
             </div>

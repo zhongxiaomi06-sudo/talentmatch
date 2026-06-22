@@ -438,6 +438,19 @@ export default function Candidates({ params, navigate }) {
 
   useEffect(() => { loadData(); }, [loadData]);
 
+  // 从 Match 等页面跳转过来时自动打开指定候选人详情
+  useEffect(() => {
+    if (!params?.id) return;
+    const id = String(params.id);
+    const found = data.find(d => String(d.id) === id || String(d._id) === id);
+    if (found) {
+      openDetail(found);
+    } else if (data.length > 0) {
+      // 数据里未找到也尝试按 id 打开（会触发 API 加载）
+      openDetail({ id: params.id });
+    }
+  }, [params?.id, data, openDetail]);
+
   const openDetail = useCallback(async (record) => {
     setDetail(record);
     setDetailLoading(true);
