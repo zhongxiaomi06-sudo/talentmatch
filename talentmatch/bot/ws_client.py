@@ -169,7 +169,7 @@ class FeishuWSBridge:
             
         except requests.exceptions.ConnectionError:
             logger.error("[WS] main.py webhook 不可用 (8878 端口未响应)")
-            self.feishu.reply_message(message_id, '⚠️ 后台服务暂不可用，请稍后再试')
+            self.feishu.reply_message(message_id, '⚠️ 服务暂不可用，请稍后再试')
         except Exception as e:
             logger.error(f"[WS_FWD] 处理失败: {e}")
             # 不需要给用户发重复错误，webhook 端已经处理

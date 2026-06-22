@@ -24,7 +24,7 @@ cd "$LOCAL_SRC"
 tar czf "/tmp/recruit-deploy-${TIMESTAMP}.tar.gz" \
   --exclude='__pycache__' --exclude='.venv' --exclude='venv' \
   --exclude='node_modules' --exclude='.git' --exclude='*.bak' \
-  --exclude='.DS_Store' --exclude='data/chromadb' --exclude='data/sqlite' \
+  --exclude='.DS_Store' --exclude='._*' --exclude='data/chromadb' --exclude='data/sqlite' \
   --exclude='frontend/react-app/node_modules' \
   --exclude='frontend/react-dist' \
   --exclude='AGENTS.md' --exclude='verify.sh' --exclude='conflict-check.sh' --exclude='deploy.sh' \

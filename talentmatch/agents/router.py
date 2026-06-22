@@ -88,7 +88,7 @@ async def screen_resume(
     file: UploadFile = File(...),
 ):
     """Screen a resume file and extract structured candidate profile"""
-    upload_dir = os.environ.get("UPLOAD_DIR", "/opt/recruit-bot/data/uploads")
+    upload_dir = os.environ.get("UPLOAD_DIR", "/opt/recruit-bot-v5/data/uploads")
     os.makedirs(upload_dir, exist_ok=True)
 
     file_path = os.path.join(upload_dir, f"agent_{uuid.uuid4().hex[:8]}_{file.filename}")
@@ -346,7 +346,7 @@ async def run_pipeline_with_files(
     save_to_db: bool = Form(True, description="保存到数据库"),
 ):
     """Run pipeline with uploaded resume files (most convenient for Feishu integration)"""
-    upload_dir = os.environ.get("UPLOAD_DIR", "/opt/recruit-bot/data/uploads")
+    upload_dir = os.environ.get("UPLOAD_DIR", "/opt/recruit-bot-v5/data/uploads")
     os.makedirs(upload_dir, exist_ok=True)
 
     # Save and extract uploaded files
@@ -443,7 +443,7 @@ async def pipeline_with_notify(
     top_k: int = Form(10),
 ):
     """Run pipeline and notify via Feishu card"""
-    upload_dir = os.environ.get("UPLOAD_DIR", "/opt/recruit-bot/data/uploads")
+    upload_dir = os.environ.get("UPLOAD_DIR", "/opt/recruit-bot-v5/data/uploads")
     os.makedirs(upload_dir, exist_ok=True)
 
     from resume_parser.parser import extract_text

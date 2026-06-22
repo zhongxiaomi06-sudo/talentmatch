@@ -15,7 +15,7 @@ from typing import Optional
 from loguru import logger
 
 
-DEFAULT_DB_PATH = "/opt/recruit-bot/data/sqlite/recruit.db"
+DEFAULT_DB_PATH = "/opt/recruit-bot-v5/data/sqlite/recruit.db"
 
 
 from .connection_pool import get_pool

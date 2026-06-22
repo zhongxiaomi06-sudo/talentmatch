@@ -22,7 +22,7 @@ DEEPSEEK_URL = "https://api.deepseek.com/v1/chat/completions"
 # DashScope 兼容端点
 DASHSCOPE_URL = "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation"
 
-DB_PATH = os.environ.get("DB_PATH", "/opt/recruit-bot/data/sqlite/recruit.db")
+DB_PATH = os.environ.get("DB_PATH", "/opt/recruit-bot-v5/data/sqlite/recruit.db")
 
 SYSTEM_PROMPT = """你是一个简历解析专家。从候选人的原始信息中提取结构化的简历数据。
 只返回 JSON，不要任何解释。

@@ -110,23 +110,10 @@ class MatchPipeline:
             matches.sort(key=lambda x: x.get("overall_score", 0) or 0, reverse=True)
             matches = matches[:top_k]
 
-            # Step 4: Notify with rich card
+            # Step 4: Notify with a single rich card
             if self.feishu and chat_id:
                 card = FeishuClient.build_match_card(matches, job.title)
                 self.feishu.send_card(chat_id, card)
-                
-                # Text summary too
-                top_3 = matches[:3]
-                lines = [f"🎯 **{len(matches)}** 位候选人匹配 **{job.title}**"]
-                for m in top_3:
-                    name = m.get("candidate_name", "未知")
-                    score = m.get("overall_score", 0) or 0
-                    rec = m.get("recommendation", "")
-                    pct = score * 100 if score <= 1 else score
-                    lines.append(f"  {name} — {pct:.0f}% {rec}")
-                if len(matches) > 3:
-                    lines.append(f"  ...还有 {len(matches)-3} 位")
-                self.feishu.send_text(chat_id, "\n".join(lines))
 
             return {
                 "job_id": jid,

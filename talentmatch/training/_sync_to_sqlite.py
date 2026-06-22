@@ -17,7 +17,7 @@ cur.execute("SELECT id, name, raw_text, skills, years_experience, education, cur
 rows = cur.fetchall()
 print(f"Fetched {len(rows)} from RDS")
 
-sqlite = sqlite3.connect("/opt/recruit-bot/data/sqlite/recruit.db")
+sqlite = sqlite3.connect("/opt/recruit-bot-v5/data/sqlite/recruit.db")
 sqlite.execute("PRAGMA journal_mode=WAL")
 
 inserted = 0

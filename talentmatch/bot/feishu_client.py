@@ -18,7 +18,7 @@ class FeishuClient:
         self.app_id = app_id or os.environ.get("FEISHU_APP_ID", "")
         self.app_secret = app_secret or os.environ.get("FEISHU_APP_SECRET", "")
         self._token_cache = {"token": None, "expires_at": 0}
-        self.upload_dir = os.environ.get("UPLOAD_DIR", "/opt/recruit-bot/data/uploads")
+        self.upload_dir = os.environ.get("UPLOAD_DIR", "/opt/recruit-bot-v5/data/uploads")
         os.makedirs(self.upload_dir, exist_ok=True)
 
     # ── Auth ──────────────────────────────────────
@@ -146,392 +146,238 @@ class FeishuClient:
 
     @staticmethod
     def build_resume_card(candidate: dict, match_info: Optional[dict] = None) -> dict:
-        """Build interactive card for parsed resume — v3 with classified skills, better layout"""
+        """Build a concise, readable resume card for Feishu."""
         name = candidate.get("name", candidate.get("candidate_name", "未知"))
         role = candidate.get("current_role", "")
         company = candidate.get("current_company", "")
-        years = candidate.get("years_experience", 0)
-        
-        # Skills with classification
-        skills = candidate.get("skills", [])
-        if isinstance(skills, str):
-            try: skills = json.loads(skills)
-            except (json.JSONDecodeError, TypeError): skills = []
-        skills_classified = candidate.get("skills_classified", {})
-        if isinstance(skills_classified, str):
-            try: skills_classified = json.loads(skills_classified)
-            except (json.JSONDecodeError, TypeError): skills_classified = {}
-        
-        summary = candidate.get("summary", "")
-        highlights = candidate.get("highlights", [])
-        if isinstance(highlights, str):
-            try: highlights = json.loads(highlights)
-            except (json.JSONDecodeError, TypeError): highlights = []
-        stability = candidate.get("career_stability", "")
-        ats = candidate.get("ats_score", 0)
-        edu = candidate.get("education", [])
-        if isinstance(edu, str):
-            try: edu = json.loads(edu)
-            except (json.JSONDecodeError, TypeError): edu = []
+        years = candidate.get("years_experience", 0) or 0
+        location = candidate.get("location", "")
         phone = candidate.get("phone", "")
         email = candidate.get("email", "")
-        location = candidate.get("location", "")
+        ats = candidate.get("ats_score", 0) or 0
 
-        highlights_text = "\n".join(highlights[:4]) if highlights else ""
-        stability_emoji = {"稳定": "🟢", "一般": "🟡", "频繁跳槽": "🔴"}.get(stability, "⚪")
+        # Skills
+        skills = candidate.get("skills", [])
+        if isinstance(skills, str):
+            try:
+                skills = json.loads(skills)
+            except (json.JSONDecodeError, TypeError):
+                skills = []
+        skill_text = ", ".join(skills[:10])
+        if len(skills) > 10:
+            skill_text += f" +{len(skills) - 10}"
 
-        # ── Header info line ──
-        header_parts = [f"**{role}**" if role else "", f"@{company}" if company else "", f"{years}年" if years else ""]
-        header_info = " | ".join(p for p in header_parts if p)
+        # Education
+        edu = candidate.get("education", [])
+        if isinstance(edu, str):
+            try:
+                edu = json.loads(edu)
+            except (json.JSONDecodeError, TypeError):
+                edu = []
+        edu_text = ""
+        if edu:
+            parts = []
+            for e in edu[:2]:
+                school = e.get("institution", "")
+                degree = e.get("degree", "")
+                if school and degree:
+                    parts.append(f"{school} · {degree}")
+                elif school:
+                    parts.append(school)
+            edu_text = " | ".join(parts)
+
+        # Summary (truncated)
+        summary = candidate.get("summary", "")
+        if summary:
+            summary = summary[:200] + "..." if len(summary) > 200 else summary
+
+        # Build compact info line
+        info_parts = []
+        if role:
+            info_parts.append(role)
+        if company:
+            info_parts.append(f"@{company}")
+        if years:
+            info_parts.append(f"{years}年")
+        if location:
+            info_parts.append(location)
+        info_line = " | ".join(info_parts)
+
+        contact_parts = []
+        if phone:
+            contact_parts.append(phone)
+        if email:
+            contact_parts.append(email)
+        contact_line = " | ".join(contact_parts)
 
         elements = []
 
-        # Name + role/company
-        if header_info:
-            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"**{name}**\n{header_info}"}})
-        else:
-            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"**{name}**"}})
+        # Header: name + role/company
+        header_md = f"**{name}**"
+        if info_line:
+            header_md += f"<br>{info_line}"
+        elements.append({"tag": "div", "text": {"tag": "lark_md", "content": header_md}})
 
-        # Badge row: stability + ATS + location
-        badge_parts = []
-        if stability:
-            badge_parts.append(f"{stability_emoji} 稳定性:{stability}")
+        # ATS score bar
         if ats:
-            emoji = "🟢" if ats >= 70 else "🟡" if ats >= 50 else "🔴"
-            badge_parts.append(f"{emoji} ATS:{ats:.0f}")
-        if location:
-            badge_parts.append(f"📍{location}")
-        if badge_parts:
-            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": " | ".join(badge_parts)}})
+            filled = min(10, max(1, round(ats / 10)))
+            bar = "█" * filled + "░" * (10 - filled)
+            label = "高匹配" if ats >= 70 else "中等" if ats >= 50 else "待定"
+            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"ATS {ats}/100 {bar} {label}"}})
 
-        # Contact info (compact)
-        contact_parts = []
-        if phone:
-            contact_parts.append(f"📞{phone}")
-        if email:
-            contact_parts.append(f"✉️{email}")
-        if contact_parts:
-            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": " | ".join(contact_parts)}})
+        # Contact
+        if contact_line:
+            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": contact_line}})
 
         # Education
-        if edu:
-            edu_lines = []
-            for e in edu[:2]:
-                school = e.get('institution', '')
-                degree = e.get('degree', '')
-                major = e.get('field', e.get('major', ''))
-                parts = [p for p in [school, degree, major] if p]
-                if parts:
-                    edu_lines.append(" | ".join(parts))
-            if edu_lines:
-                elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"🎓 {'\n'.join(edu_lines)}"}})
+        if edu_text:
+            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"教育: {edu_text}"}})
 
-        # Skills with classification
-        if skills:
-            # 按分类展示
-            classified_skills = skills_classified or {}
-            category_order = ["ai_ml", "backend", "frontend", "cloud_devops", "data", "mobile", "product", "management"]
-            category_labels = {
-                "ai_ml": "🤖 AI/ML", "backend": "⚙️ 后端", "frontend": "🎨 前端",
-                "cloud_devops": "☁️ 云/DevOps", "data": "📊 数据", "mobile": "📱 移动端",
-                "product": "📋 产品", "management": "👥 管理",
-            }
-            
-            has_classified = any(v for v in classified_skills.values())
-            
-            if has_classified:
-                for cat_key in category_order:
-                    cat_skills = classified_skills.get(cat_key, [])
-                    if cat_skills:
-                        label = category_labels.get(cat_key, cat_key)
-                        skill_tags = "`" + "` `".join(cat_skills[:6]) + "`"
-                        elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"{label}: {skill_tags}"}})
-                # 未分类的技能
-                other = classified_skills.get("other", [])
-                if other:
-                    other_tags = "`" + "` `".join(other[:6]) + "`"
-                    elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"📌 其他: {other_tags}"}})
-            else:
-                # 无分类，直接展示
-                if len(skills) <= 12:
-                    skill_display = "`" + "` `".join(skills) + "`"
-                else:
-                    skill_display = "`" + "` `".join(skills[:10]) + f"` +{len(skills)-10}"
-                elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"**技能:** {skill_display}"}})
-
-        # Work experience (新增强)
-        work_exp = candidate.get("work_experience", [])
-        if isinstance(work_exp, str):
-            try: work_exp = json.loads(work_exp)
-            except (json.JSONDecodeError, TypeError): work_exp = []
-        if work_exp:
-            exp_lines = []
-            for exp in work_exp[:2]:
-                company_name = exp.get('company', exp.get('name', ''))
-                title = exp.get('position', exp.get('title', exp.get('role', '')))
-                duration = exp.get('start_date', '') + " - " + exp.get('end_date', '至今') if exp.get('start_date') else exp.get('duration', '')
-                desc = exp.get('description', '')
-                level = exp.get('level', '')
-                parts = [p for p in [company_name, title, duration] if p]
-                header = " | ".join(parts)
-                if level:
-                    header += f" [{level}]"
-                if desc:
-                    header += f"\n  {desc[:80]}"
-                exp_lines.append(header)
-            if exp_lines:
-                elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"**工作经历:**\n{'\n'.join(exp_lines)}"}})
-
-        # Projects (新增强)
-        projects = candidate.get("projects", [])
-        if isinstance(projects, str):
-            try: projects = json.loads(projects)
-            except (json.JSONDecodeError, TypeError): projects = []
-        if projects:
-            proj_lines = []
-            for p in projects[:2]:
-                pname = p.get('name', '')
-                proj_role = p.get('role', '')
-                proj_desc = p.get('description', '')
-                tech = p.get('tech_stack', p.get('technologies', []))
-                if isinstance(tech, str):
-                    try: tech = json.loads(tech)
-                    except (json.JSONDecodeError, TypeError): tech = []
-                impact = p.get('impact', '')
-                line = f"  • {pname}" if pname else ""
-                if proj_role:
-                    line += f" ({proj_role})"
-                if tech:
-                    line += f" [{', '.join(tech[:3])}]"
-                if impact:
-                    line += f" => {impact[:40]}"
-                elif proj_desc:
-                    line += f" {proj_desc[:40]}"
-                if line:
-                    proj_lines.append(line)
-            if proj_lines:
-                elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"**项目经验:**\n{'\n'.join(proj_lines[:2])}"}})
-
-        # Salary info (从salary_signal对象取)
-        salary_signal = candidate.get("salary_signal", {})
-        if isinstance(salary_signal, str):
-            try: salary_signal = json.loads(salary_signal)
-            except (json.JSONDecodeError, TypeError): salary_signal = {}
-        salary_current = salary_signal.get("current") if isinstance(salary_signal, dict) else ""
-        salary_expected = salary_signal.get("expected") if isinstance(salary_signal, dict) else ""
-        if not salary_current and not salary_expected:
-            salary_current = candidate.get("salary_current")
-            salary_expected = candidate.get("salary_expected")
-        if salary_current or salary_expected:
-            salary_parts = []
-            if salary_current:
-                salary_parts.append(f"当前: {salary_current}")
-            if salary_expected:
-                salary_parts.append(f"期望: {salary_expected}")
-            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"💰 {' | '.join(salary_parts)}"}})
-
-        # Highlights
-        if highlights_text:
-            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"**重点亮点:**\n{highlights_text}"}})
+        # Skills
+        if skill_text:
+            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"技能: {skill_text}"}})
 
         # Summary
         if summary:
-            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"_{summary}_"}})
+            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"摘要: {summary}"}})
 
         # Match info
         if match_info:
-            score = match_info.get("overall_score", 0)
+            score = match_info.get("overall_score", 0) or 0
             rec = match_info.get("recommendation", "")
             matched = match_info.get("matched_skills", [])
             gaps = match_info.get("missing_skills", [])
             if isinstance(matched, str):
-                try: matched = json.loads(matched)
-                except (json.JSONDecodeError, TypeError): matched = []
+                try:
+                    matched = json.loads(matched)
+                except (json.JSONDecodeError, TypeError):
+                    matched = []
             if isinstance(gaps, str):
-                try: gaps = json.loads(gaps)
-                except (json.JSONDecodeError, TypeError): gaps = []
-            rec_emoji = {"强推": "🔥", "推荐": "✅", "可考虑": "🤔", "不推荐": "❌"}.get(rec, "❓")
-
-            score_bar = "🟩" * int(score * 10) + "⬜" * (10 - int(score * 10))
-            match_text = f"**🎯 匹配度** | {rec_emoji} {rec}\n{score_bar} {score*100:.0f}%"
-
+                try:
+                    gaps = json.loads(gaps)
+                except (json.JSONDecodeError, TypeError):
+                    gaps = []
             elements.append({"tag": "hr"})
-            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": match_text}})
+            pct = score * 100 if score <= 1 else score
+            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"匹配度: {pct:.0f}% ({rec})"}})
             if matched:
-                matched_tags = "`" + "` `".join(matched[:5]) + "`"
-                elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"✅ 匹配: {matched_tags}"}})
+                elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"匹配: {', '.join(matched[:5])}"}})
             if gaps:
-                gap_tags = "`" + "` `".join(gaps[:4]) + "`"
-                elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"⬜ 缺口: {gap_tags}"}})
+                elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"缺口: {', '.join(gaps[:4])}"}})
 
-        # ── 3 rows of actions ──
-        elements.append({"tag": "hr"})
+        # Actions: one compact row
         cid = candidate.get("id", candidate.get("candidate_id", ""))
-        elements.append({
-            "tag": "action",
-            "actions": [
-                {"tag": "button", "text": {"tag": "plain_text", "content": "👍 准确"}, "type": "primary",
+        actions = []
+        if cid:
+            actions = [
+                {"tag": "button", "text": {"tag": "plain_text", "content": "准确"}, "type": "primary",
                  "value": {"action": "like", "candidate_id": cid}},
-                {"tag": "button", "text": {"tag": "plain_text", "content": "👎 有偏差"}, "type": "danger",
+                {"tag": "button", "text": {"tag": "plain_text", "content": "有偏差"}, "type": "default",
                  "value": {"action": "dislike", "candidate_id": cid}},
-                {"tag": "button", "text": {"tag": "plain_text", "content": "📋 原文"}, "type": "default",
-                 "value": {"action": "raw", "candidate_id": cid}},
-                {"tag": "button", "text": {"tag": "plain_text", "content": "📊 评分"}, "type": "default",
-                 "value": {"action": "ats_detail", "candidate_id": cid}},
-            ]
-        })
-        elements.append({
-            "tag": "action",
-            "actions": [
-                {"tag": "button", "text": {"tag": "plain_text", "content": "⭐ 重点关注"}, "type": "primary",
+                {"tag": "button", "text": {"tag": "plain_text", "content": "关注"}, "type": "default",
                  "value": {"action": "star", "candidate_id": cid}},
-                {"tag": "button", "text": {"tag": "plain_text", "content": "📤 已推荐客户"}, "type": "default",
-                 "value": {"action": "send", "candidate_id": cid}},
-                {"tag": "button", "text": {"tag": "plain_text", "content": "💬 已沟通"}, "type": "default",
-                 "value": {"action": "contact", "candidate_id": cid}},
-            ]
-        })
-        elements.append({
-            "tag": "action",
-            "actions": [
-                {"tag": "button", "text": {"tag": "plain_text", "content": "🎯 匹配岗位"}, "type": "primary",
+                {"tag": "button", "text": {"tag": "plain_text", "content": "匹配岗位"}, "type": "primary",
                  "value": {"action": "quick_match", "candidate_id": cid, "candidate_name": name}},
-                {"tag": "button", "text": {"tag": "plain_text", "content": "📈 仪表盘"}, "type": "default",
-                 "value": {"action": "dashboard", "candidate_id": ""}},
             ]
-        })
+
+        if actions:
+            elements.append({"tag": "hr"})
+            elements.append({"tag": "action", "actions": actions})
 
         ats_val = int(ats) if ats else 50
-        # 使用飞书稳定的header模板色: wathet(蓝绿) / yellow(黄) / carmine(红)
         template = "wathet" if ats_val >= 70 else "yellow" if ats_val >= 40 else "carmine"
         return {
             "config": {"wide_screen_mode": True},
             "header": {
-                "title": {"tag": "plain_text", "content": f"📄 {name}" if name else "📄 简历解析"},
-                "template": template
+                "title": {"tag": "plain_text", "content": name or "简历解析"},
+                "template": template,
             },
-            "elements": elements
+            "elements": elements,
         }
 
     @staticmethod
     def build_match_card(matches: list, job_title: str = "") -> dict:
-        """Build card for match results — v3 with polished UX and more actions"""
+        """Build a concise match-result card for Feishu."""
         elements = []
 
-        # Header summary
-        top_scores = [m.get("overall_score", 0) for m in matches[:5]]
-        avg_score = sum(top_scores) / len(top_scores) if top_scores else 0
+        if not matches:
+            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": "未找到匹配候选人。"}})
+            return {
+                "config": {"wide_screen_mode": True},
+                "header": {
+                    "title": {"tag": "plain_text", "content": f"匹配结果 — {job_title or '岗位'}"},
+                    "template": "blue",
+                },
+                "elements": elements,
+            }
+
+        top_scores = [m.get("overall_score", 0) or 0 for m in matches[:5]]
+        avg_score = sum(top_scores) / len(top_scores)
         best_name = matches[0].get("candidate_name", "") if matches else ""
 
-        # 更直观的进度条
-        score_blocks = "🟩" * int(avg_score * 10) + "⬜" * (10 - int(avg_score * 10))
-        
-        summary_text = (
-            f"🎯 找到 **{len(matches)}** 位匹配候选人\n"
-            f"{score_blocks} 平均匹配度 {avg_score*100:.0f}%\n"
-        )
+        filled = min(10, max(1, round(avg_score * 10))) if avg_score else 0
+        bar = "█" * filled + "░" * (10 - filled)
+        summary = f"找到 {len(matches)} 位候选人  平均 {avg_score*100:.0f}%"
         if best_name:
-            summary_text += f"🏆 最佳匹配: **{best_name}**"
-        elements.append({"tag": "div", "text": {"tag": "lark_md", "content": summary_text}})
+            summary += f"  最佳: {best_name}"
+        elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"{bar}<br>{summary}"}})
 
-        # 每个候选人更紧凑 — v4 加入薪资/年限/推荐标签
         for i, m in enumerate(matches[:5]):
-            name = m.get("candidate_name", "")
-            score = m.get("overall_score", 0)
+            name = m.get("candidate_name", "未知")
+            score = m.get("overall_score", 0) or 0
             rec = m.get("recommendation", "")
             role = m.get("current_role", "")
             company = m.get("current_company", "")
             matched = m.get("matched_skills", [])
             if isinstance(matched, str):
-                try: matched = json.loads(matched)
-                except (json.JSONDecodeError, TypeError): matched = []
+                try:
+                    matched = json.loads(matched)
+                except (json.JSONDecodeError, TypeError):
+                    matched = []
             gaps = m.get("missing_skills", [])
             if isinstance(gaps, str):
-                try: gaps = json.loads(gaps)
-                except (json.JSONDecodeError, TypeError): gaps = []
+                try:
+                    gaps = json.loads(gaps)
+                except (json.JSONDecodeError, TypeError):
+                    gaps = []
             years_exp = m.get("years_experience", 0) or 0
-            salary_current = m.get("salary_current", "")
-            salary_expected = m.get("salary_expected", "")
 
-            progress = "🟩" * int(score * 10) + "⬜" * (10 - int(score * 10))
-            subtitle = f"{role} @ {company}" if role and company else role or company or ""
+            pct = score * 100 if score <= 1 else score
+            subtitle = " | ".join(p for p in [role, company, f"{years_exp}年"] if p)
+            rec_label = {"强推": "强推", "推荐": "推荐", "可考虑": "可考虑", "不推荐": "不推荐"}.get(rec, rec)
+
+            lines = [f"{i+1}. **{name}**  {pct:.0f}%  {rec_label}"]
+            if subtitle:
+                lines.append(subtitle)
+            if matched:
+                lines.append(f"匹配: {', '.join(matched[:4])}")
+            if gaps:
+                lines.append(f"缺口: {', '.join(gaps[:3])}")
 
             elements.append({"tag": "hr"})
+            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": "<br>".join(lines)}})
 
-            # 姓名 + 推荐标签 + 角色
-            header_line = f"**{i+1}. {name}**"
-            if score >= 0.8:
-                header_line += " 🔥强推"
-            elif score >= 0.6:
-                header_line += " ✅推荐"
-            elif score >= 0.4:
-                header_line += " 🤔可考虑"
-            else:
-                header_line += " ❌待定"
-
-            if subtitle:
-                subtitle_short = subtitle if len(subtitle) <= 40 else subtitle[:37] + "..."
-                header_line += f"\n{subtitle_short}"
-            header_line += f"\n{progress} {score*100:.0f}%"
-
-            # 薪资+年限辅助信息
-            extra_parts = []
-            if years_exp:
-                extra_parts.append(f"{years_exp}年经验")
-            if salary_current:
-                extra_parts.append(f"💰现{salary_current}")
-            if salary_expected:
-                extra_parts.append(f"📈期{salary_expected}")
-            if extra_parts:
-                header_line += "\n" + " | ".join(extra_parts)
-
-            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": header_line}})
-
-            # 匹配/缺口技能
-            if matched:
-                matched_tags = "`" + "` `".join(matched[:4]) + "`"
-                elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"✅ 匹配: {matched_tags}"}})
-            if gaps:
-                gap_tags = "`" + "` `".join(gaps[:3]) + "`"
-                elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"⬜ 缺口: {gap_tags}"}})
-
-            # 操作按钮 — 增强版
             cid = m.get("candidate_id", name)
             elements.append({
                 "tag": "action",
                 "actions": [
-                    {"tag": "button", "text": {"tag": "plain_text", "content": "👍 推荐"}, "type": "primary",
+                    {"tag": "button", "text": {"tag": "plain_text", "content": "推荐"}, "type": "primary",
                      "value": {"action": "like", "candidate_id": cid}},
-                    {"tag": "button", "text": {"tag": "plain_text", "content": "📋 完整资料"}, "type": "default",
+                    {"tag": "button", "text": {"tag": "plain_text", "content": "详情"}, "type": "default",
                      "value": {"action": "detail", "candidate_id": cid}},
-                    {"tag": "button", "text": {"tag": "plain_text", "content": "💬 已沟通"}, "type": "default",
-                     "value": {"action": "contact", "candidate_id": cid}},
-                    {"tag": "button", "text": {"tag": "plain_text", "content": "📤 推客户"}, "type": "default",
-                     "value": {"action": "send", "candidate_id": cid}},
                 ]
             })
 
         if len(matches) > 5:
-            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": "_...还有 " + str(len(matches)-5) + " 位候选人。用 /search 查询"}})
-
-        elements.append({"tag": "hr"})
-        elements.append({
-            "tag": "action",
-            "actions": [
-                {"tag": "button", "text": {"tag": "plain_text", "content": "📊 查看仪表盘"}, "type": "default",
-                 "value": {"action": "dashboard", "candidate_id": ""}},
-                {"tag": "button", "text": {"tag": "plain_text", "content": "💡 使用教程"}, "type": "default",
-                 "value": {"action": "help", "candidate_id": ""}},
-            ]
-        })
+            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"_还有 {len(matches) - 5} 位候选人_"}})
 
         return {
             "config": {"wide_screen_mode": True},
             "header": {
-                "title": {"tag": "plain_text", "content": f"🎯 匹配结果 — {job_title or '岗位'}"},
-                "template": "indigo"
+                "title": {"tag": "plain_text", "content": f"匹配结果 — {job_title or '岗位'}"},
+                "template": "indigo",
             },
-            "elements": elements
+            "elements": elements,
         }
 
     @staticmethod

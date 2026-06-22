@@ -15,9 +15,8 @@ router = APIRouter(prefix="/webhook", tags=["feishu"])
 
 
 async def _handle_post_message(feishu, message_id, chat_id, user_id, chat_type,
-                                match_pipeline, resume_pipeline):
+                                match_pipeline, resume_pipeline, content: dict):
     """Handle rich-text post messages by extracting text"""
-    content = json.loads(message.get("content", "{}"))
     text_parts = []
     for line in content.get("content", []):
         for elem in line:
@@ -25,13 +24,13 @@ async def _handle_post_message(feishu, message_id, chat_id, user_id, chat_type,
                 text_parts.append(elem.get("text", ""))
     text = " ".join(text_parts).strip()
     if text:
-        wrapped = {"content": json.dumps({"text": text})}
-        await handle_text_message(feishu, wrapped, message_id, chat_id, user_id,
-                                   chat_type, match_pipeline, resume_pipeline)
+        await handle_text_message(feishu, message_id, chat_id, user_id,
+                                   chat_type, match_pipeline, resume_pipeline,
+                                   {"text": text})
 
 
 async def _handle_audio_message(feishu, message_id, chat_id, user_id):
-    feishu.reply_message(message_id, "🎤 语音消息功能开发中，敬请期待！")
+    feishu.reply_message(message_id, "🎤 语音功能开发中")
 
 
 @router.post("/event")
@@ -66,20 +65,22 @@ async def webhook_event(request: Request):
         logger.error("Feishu client not initialized")
         return JSONResponse({"code": 500, "message": "Feishu client not ready"})
 
+    content = json.loads(message.get("content", "{}"))
+
     if msg_type == "file":
         await handle_file_message(feishu, message_id, chat_id,
-                                   user_id, chat_type, resume_pipeline)
+                                   user_id, chat_type, resume_pipeline, content)
     elif msg_type == "image":
         await handle_image_message(feishu, message_id, chat_id,
-                                    user_id, resume_pipeline)
+                                    user_id, resume_pipeline, content)
     elif msg_type == "text":
         await handle_text_message(feishu, message_id, chat_id,
                                    user_id, chat_type, match_pipeline,
-                                   resume_pipeline)
+                                   resume_pipeline, content)
     elif msg_type == "post":
         await _handle_post_message(feishu, message_id, chat_id,
                                     user_id, chat_type, match_pipeline,
-                                    resume_pipeline)
+                                    resume_pipeline, content)
     elif msg_type == "audio":
         await _handle_audio_message(feishu, message_id, chat_id, user_id)
     else:

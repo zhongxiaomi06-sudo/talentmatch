@@ -133,21 +133,22 @@ class TestBotFileUpload(unittest.TestCase):
     def test_03_card_has_action_buttons(self):
         """候选人卡片包含交互按钮"""
         from bot.feishu_client import FeishuClient
-        
+
         cid = self.storage.save_candidate({"name": "李四", "skills": ["Java"]})
         candidate = self.storage.get_candidate(cid)
         card = FeishuClient.build_resume_card(candidate)
-        
+
         elements = card.get("elements", [])
         action_elements = [e for e in elements if e.get("tag") == "action"]
-        
-        self.assertGreaterEqual(len(action_elements), 2, "卡片至少有两行按钮")
-        
-        # Check first action row has at least like/dislike
+
+        self.assertGreaterEqual(len(action_elements), 1, "卡片至少有一行按钮")
+
+        # Check action row has like/dislike/match buttons
         first_row = action_elements[0]["actions"]
         button_texts = [b["text"]["content"] for b in first_row]
-        self.assertIn("👍 准确", button_texts)
-        self.assertIn("👎 有偏差", button_texts)
+        self.assertIn("准确", button_texts)
+        self.assertIn("有偏差", button_texts)
+        self.assertIn("匹配岗位", button_texts)
 
     def test_04_like_button_feedback(self):
         """👍 按钮点击后记录反馈"""
