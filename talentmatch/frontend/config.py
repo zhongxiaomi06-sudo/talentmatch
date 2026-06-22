@@ -2,7 +2,8 @@
 import os
 
 # API base URL - connect to the running backend
-API_BASE = os.environ.get("RECRUIT_API_URL", "http://112.124.3.17:8878")
+# 旧 IP 112.124.3.17 已废弃，默认使用 yorkteam.cn
+API_BASE = os.environ.get("RECRUIT_API_URL", "https://yorkteam.cn")
 
 # Page config
 PAGE_TITLE = "猎头简历智能解析系统"
