@@ -65,7 +65,10 @@ def update_env_file(path: str, new_password: str) -> None:
         print(f"WARNING: {path} not found; skipping local .env update")
         return
     content = Path(path).read_text()
-    content = re.sub(r"RDS_PASSWORD=.*\n", f"RDS_PASSWORD={new_password}\n", content)
+    if re.search(r"^RDS_PASSWORD=.*$", content, flags=re.MULTILINE):
+        content = re.sub(r"^RDS_PASSWORD=.*$", f"RDS_PASSWORD={new_password}", content, flags=re.MULTILINE)
+    else:
+        content += f"\nRDS_PASSWORD={new_password}\n"
     Path(path).write_text(content)
     print(f"UPDATED: {path}")
 
