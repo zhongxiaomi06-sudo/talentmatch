@@ -1,4 +1,5 @@
 """简历采集助手 - 数据接收API"""
+import os
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 from typing import Any, Dict, Optional

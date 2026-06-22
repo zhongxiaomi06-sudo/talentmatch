@@ -13,6 +13,8 @@ from .analytics import router as analytics_router
 from .tracking import router as tracking_router
 from .messages import router as messages_router
 
+from data_collection.collect_api import router as collect_router
+
 api_router = APIRouter()
 
 # /health
@@ -29,6 +31,7 @@ api_router.include_router(feedback_router, prefix="/api")          # /api/feedba
 api_router.include_router(analytics_router, prefix="/api")         # /api/analytics/*
 api_router.include_router(tracking_router, prefix="/api")          # /api/tracking/event, /api/tracking/batch, /api/tracking/stats
 api_router.include_router(messages_router, prefix="/api")          # /api/messages, /api/messages/*
+api_router.include_router(collect_router)                          # /api/collect/* (resume-collector extension)
 
 # Admin monitoring
 from app.api.admin import router as admin_router
