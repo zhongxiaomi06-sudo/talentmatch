@@ -1,26 +1,36 @@
-import React, { useState, useEffect } from 'react';
-import { message, ConfigProvider } from 'antd';
+import React, { useState, useEffect, Suspense } from 'react';
+import { message, ConfigProvider, Spin } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import Layout from './components/Layout';
 import Login, { getAuthToken, getAuthUser, saveAuth, clearAuth } from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import Candidates from './pages/Candidates';
-import Jobs from './pages/Jobs';
-import Match from './pages/Match';
-import Search from './pages/Search';
-import Batch from './pages/Batch';
-import Stats from './pages/Stats';
 import { api } from './api';
+
+// Code-split page components to reduce initial bundle size
+const Dashboard = React.lazy(() => import('./pages/Dashboard'));
+const Candidates = React.lazy(() => import('./pages/Candidates'));
+const Jobs = React.lazy(() => import('./pages/Jobs'));
+const Match = React.lazy(() => import('./pages/Match'));
+const MyCandidates = React.lazy(() => import('./pages/MyCandidates'));
+const Batch = React.lazy(() => import('./pages/Batch'));
+const Stats = React.lazy(() => import('./pages/Stats'));
 
 const pages = {
   dashboard: Dashboard,
   candidates: Candidates,
   jobs: Jobs,
   match: Match,
-  search: Search,
+  myCandidates: MyCandidates,
   batch: Batch,
   stats: Stats,
 };
+
+function PageFallback() {
+  return (
+    <div style={{ textAlign: 'center', padding: 60 }}>
+      <Spin />
+    </div>
+  );
+}
 
 export default function App() {
   const [page, setPage] = useState('dashboard');
@@ -85,11 +95,13 @@ export default function App() {
   return (
     <ConfigProvider locale={zhCN}>
       <Layout currentPage={page} onNavigate={handleNavigate} user={user} onLogout={handleLogout}>
-        {PageComponent ? (
-          <PageComponent params={pageParams} navigate={handleNavigate} user={user} />
-        ) : (
-          <div style={{ textAlign: 'center', padding: 60, color: '#999' }}>🚧 页面开发中</div>
-        )}
+        <Suspense fallback={<PageFallback />}>
+          {PageComponent ? (
+            <PageComponent params={pageParams} navigate={handleNavigate} user={user} />
+          ) : (
+            <div style={{ textAlign: 'center', padding: 60, color: '#999' }}>页面开发中</div>
+          )}
+        </Suspense>
       </Layout>
     </ConfigProvider>
   );

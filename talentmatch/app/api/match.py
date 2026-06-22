@@ -50,7 +50,7 @@ class FastMatchRequest(BaseModel):
 
 
 class CompareRequest(BaseModel):
-    candidate_ids: list[str] = Field(..., min_items=2, max_items=5, description="候选人ID列表（2-5个）")
+    candidate_ids: list[str] = Field(..., min_length=2, max_length=5, description="候选人ID列表（2-5个）")
     jd_text: str = Field(..., min_length=1, description="JD描述文本")
 
 
