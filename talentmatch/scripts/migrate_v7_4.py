@@ -56,11 +56,28 @@ END;
 """
 
 
+def _get_fts_columns(cursor, fts_table: str) -> set:
+    """Return the set of column names for an FTS5 virtual table."""
+    try:
+        cursor.execute(f"PRAGMA table_info({fts_table})")
+        return {r[1] for r in cursor.fetchall()}
+    except Exception:
+        return set()
+
+
 def run_migration():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
 
     print(f"Migrating: {DB_PATH}")
+
+    # If an older jobs_fts with raw_text exists, drop it so we can recreate with
+    # the compatible schema.
+    jobs_fts_cols = _get_fts_columns(cursor, "jobs_fts")
+    if jobs_fts_cols and "raw_text" in jobs_fts_cols:
+        cursor.execute("DROP TABLE jobs_fts")
+        conn.commit()
+        print("  🗑️  Dropped legacy jobs_fts (raw_text column)")
 
     # Create FTS tables and triggers
     cursor.executescript(MIGRATION_SQL)
