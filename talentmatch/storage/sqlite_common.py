@@ -250,7 +250,7 @@ UNIFIED_SCHEMA = """
         content='candidates', content_rowid='rowid'
     );
     CREATE VIRTUAL TABLE IF NOT EXISTS jobs_fts USING fts5(
-        title, company, description, required_skills, raw_text,
+        title, company, description, required_skills,
         content='jobs', content_rowid='rowid'
     );
     -- Keep FTS indexes in sync with main tables
@@ -269,18 +269,18 @@ UNIFIED_SCHEMA = """
         VALUES (new.rowid, new.name, new.current_role, new.current_company, new.skills, new.summary, new.raw_text);
     END;
     CREATE TRIGGER IF NOT EXISTS trg_jobs_fts_insert AFTER INSERT ON jobs BEGIN
-        INSERT INTO jobs_fts(rowid, title, company, description, required_skills, raw_text)
-        VALUES (new.rowid, new.title, new.company, new.description, new.required_skills, new.raw_text);
+        INSERT INTO jobs_fts(rowid, title, company, description, required_skills)
+        VALUES (new.rowid, new.title, new.company, new.description, new.required_skills);
     END;
     CREATE TRIGGER IF NOT EXISTS trg_jobs_fts_delete AFTER DELETE ON jobs BEGIN
-        INSERT INTO jobs_fts(jobs_fts, rowid, title, company, description, required_skills, raw_text)
-        VALUES ('delete', old.rowid, old.title, old.company, old.description, old.required_skills, old.raw_text);
+        INSERT INTO jobs_fts(jobs_fts, rowid, title, company, description, required_skills)
+        VALUES ('delete', old.rowid, old.title, old.company, old.description, old.required_skills);
     END;
     CREATE TRIGGER IF NOT EXISTS trg_jobs_fts_update AFTER UPDATE ON jobs BEGIN
-        INSERT INTO jobs_fts(jobs_fts, rowid, title, company, description, required_skills, raw_text)
-        VALUES ('delete', old.rowid, old.title, old.company, old.description, old.required_skills, old.raw_text);
-        INSERT INTO jobs_fts(rowid, title, company, description, required_skills, raw_text)
-        VALUES (new.rowid, new.title, new.company, new.description, new.required_skills, new.raw_text);
+        INSERT INTO jobs_fts(jobs_fts, rowid, title, company, description, required_skills)
+        VALUES ('delete', old.rowid, old.title, old.company, old.description, old.required_skills);
+        INSERT INTO jobs_fts(rowid, title, company, description, required_skills)
+        VALUES (new.rowid, new.title, new.company, new.description, new.required_skills);
     END;
     -- Indexes
     CREATE INDEX IF NOT EXISTS idx_candidates_name ON candidates(name);

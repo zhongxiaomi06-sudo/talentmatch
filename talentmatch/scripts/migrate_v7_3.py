@@ -39,6 +39,11 @@ def run_migrations():
         cursor.execute(f"PRAGMA table_info({table})")
         existing = {r[1] for r in cursor.fetchall()}
 
+        if not existing:
+            print(f"  ⏭️  {table} — table does not exist, skipping")
+            skipped += 1
+            continue
+
         if col_name in existing:
             print(f"  ⏭️  {table}.{col_name} — already exists")
             skipped += 1

@@ -16,9 +16,9 @@ DB_PATH = os.environ.get(
 )
 
 MIGRATION_SQL = """
--- Jobs FTS5 table
+-- Jobs FTS5 table (columns are chosen to exist on older DB schemas as well)
 CREATE VIRTUAL TABLE IF NOT EXISTS jobs_fts USING fts5(
-    title, company, description, required_skills, raw_text,
+    title, company, description, required_skills,
     content='jobs', content_rowid='rowid'
 );
 
@@ -40,18 +40,18 @@ END;
 
 -- Jobs FTS triggers
 CREATE TRIGGER IF NOT EXISTS trg_jobs_fts_insert AFTER INSERT ON jobs BEGIN
-    INSERT INTO jobs_fts(rowid, title, company, description, required_skills, raw_text)
-    VALUES (new.rowid, new.title, new.company, new.description, new.required_skills, new.raw_text);
+    INSERT INTO jobs_fts(rowid, title, company, description, required_skills)
+    VALUES (new.rowid, new.title, new.company, new.description, new.required_skills);
 END;
 CREATE TRIGGER IF NOT EXISTS trg_jobs_fts_delete AFTER DELETE ON jobs BEGIN
-    INSERT INTO jobs_fts(jobs_fts, rowid, title, company, description, required_skills, raw_text)
-    VALUES ('delete', old.rowid, old.title, old.company, old.description, old.required_skills, old.raw_text);
+    INSERT INTO jobs_fts(jobs_fts, rowid, title, company, description, required_skills)
+    VALUES ('delete', old.rowid, old.title, old.company, old.description, old.required_skills);
 END;
 CREATE TRIGGER IF NOT EXISTS trg_jobs_fts_update AFTER UPDATE ON jobs BEGIN
-    INSERT INTO jobs_fts(jobs_fts, rowid, title, company, description, required_skills, raw_text)
-    VALUES ('delete', old.rowid, old.title, old.company, old.description, old.required_skills, old.raw_text);
-    INSERT INTO jobs_fts(rowid, title, company, description, required_skills, raw_text)
-    VALUES (new.rowid, new.title, new.company, new.description, new.required_skills, new.raw_text);
+    INSERT INTO jobs_fts(jobs_fts, rowid, title, company, description, required_skills)
+    VALUES ('delete', old.rowid, old.title, old.company, old.description, old.required_skills);
+    INSERT INTO jobs_fts(rowid, title, company, description, required_skills)
+    VALUES (new.rowid, new.title, new.company, new.description, new.required_skills);
 END;
 """
 
@@ -71,14 +71,18 @@ def run_migration():
     count = cursor.execute("SELECT COUNT(*) FROM jobs_fts").fetchone()[0]
     if count == 0:
         print("  🔄 Backfilling jobs_fts...")
+        # Older schemas may not have raw_text; fetch only known-common columns.
+        cursor.execute("PRAGMA table_info(jobs)")
+        job_cols = {r[1] for r in cursor.fetchall()}
+        select_cols = ["rowid", "title", "company", "description", "required_skills"]
         rows = cursor.execute(
-            "SELECT rowid, title, company, description, required_skills, raw_text FROM jobs"
+            f"SELECT {', '.join(select_cols)} FROM jobs"
         ).fetchall()
-        for rowid, title, company, description, required_skills, raw_text in rows:
+        for row in rows:
             cursor.execute(
-                """INSERT INTO jobs_fts(rowid, title, company, description, required_skills, raw_text)
-                   VALUES (?, ?, ?, ?, ?, ?)""",
-                (rowid, title or "", company or "", description or "", required_skills or "", raw_text or "")
+                """INSERT INTO jobs_fts(rowid, title, company, description, required_skills)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (row[0], row[1] or "", row[2] or "", row[3] or "", row[4] or "")
             )
         conn.commit()
         print(f"  ✅ Backfilled {len(rows)} jobs into jobs_fts")
@@ -89,14 +93,20 @@ def run_migration():
     count_c = cursor.execute("SELECT COUNT(*) FROM candidates_fts").fetchone()[0]
     if count_c == 0:
         print("  🔄 Backfilling candidates_fts...")
+        cursor.execute("PRAGMA table_info(candidates)")
+        cand_cols = {r[1] for r in cursor.fetchall()}
+        select_cols = ["rowid", "name", "current_role", "current_company", "skills", "summary"]
+        if "raw_text" in cand_cols:
+            select_cols.append("raw_text")
         rows = cursor.execute(
-            "SELECT rowid, name, current_role, current_company, skills, summary, raw_text FROM candidates"
+            f"SELECT {', '.join(select_cols)} FROM candidates"
         ).fetchall()
-        for rowid, name, role, company, skills, summary, raw_text in rows:
+        for row in rows:
+            values = list(row) + [""] * (7 - len(row))
             cursor.execute(
                 """INSERT INTO candidates_fts(rowid, name, current_role, current_company, skills, summary, raw_text)
                    VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (rowid, name or "", role or "", company or "", skills or "", summary or "", raw_text or "")
+                values
             )
         conn.commit()
         print(f"  ✅ Backfilled {len(rows)} candidates into candidates_fts")
