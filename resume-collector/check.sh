@@ -46,4 +46,16 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
+echo "==> 运行浏览器自动化测试"
+python3 -c "import pytest_playwright" 2>/dev/null
+if [ $? -eq 0 ]; then
+    python3 -m pytest tests/test_extension_browser.py -q
+    if [ $? -ne 0 ]; then
+        echo "FAIL: 浏览器自动化测试未通过"
+        exit 1
+    fi
+else
+    echo "SKIP: pytest-playwright 未安装，跳过浏览器测试"
+fi
+
 echo "==> 所有检查通过"
