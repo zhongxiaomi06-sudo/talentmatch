@@ -29,16 +29,21 @@ async def admin_dashboard():
     for t in tables:
         try:
             counts[t] = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-        except:
+        except sqlite3.OperationalError:
             counts[t] = 0
-    
+        except Exception as exc:
+            logger.warning(f"admin_dashboard count {t} failed: {exc}")
+            counts[t] = 0
+
     # Source distribution
     sources = {}
     try:
         for row in conn.execute("SELECT source, COUNT(*) as cnt FROM candidates GROUP BY source ORDER BY cnt DESC"):
             sources[row["source"] or "(empty)"] = row["cnt"]
-    except:
+    except sqlite3.OperationalError:
         pass
+    except Exception as exc:
+        logger.warning(f"admin_dashboard source distribution failed: {exc}")
     
     # Recent 24h activity
     recent = {}
@@ -52,9 +57,11 @@ async def admin_dashboard():
         recent["feedback_24h"] = conn.execute(
             "SELECT COUNT(*) FROM feedback WHERE created_at > datetime(now, -1 day)"
         ).fetchone()[0]
-    except:
+    except sqlite3.OperationalError:
         pass
-    
+    except Exception as exc:
+        logger.warning(f"admin_dashboard recent activity failed: {exc}")
+
     # Score distribution
     score_dist = {"90+": 0, "80-89": 0, "70-79": 0, "60-69": 0, "<60": 0}
     try:
@@ -65,8 +72,10 @@ async def admin_dashboard():
             elif s >= 70: score_dist["70-79"] += 1
             elif s >= 60: score_dist["60-69"] += 1
             else: score_dist["<60"] += 1
-    except:
+    except sqlite3.OperationalError:
         pass
+    except Exception as exc:
+        logger.warning(f"admin_dashboard score distribution failed: {exc}")
     
     # DB file size
     db_size = os.path.getsize(DB_PATH) if os.path.exists(DB_PATH) else 0
@@ -118,7 +127,8 @@ async def admin_tables():
             count = cur.fetchone()[0]
             cur.execute("PRAGMA table_info({})".format(tname))
             cols = cur.fetchall()
-        except:
+        except sqlite3.OperationalError as exc:
+            logger.warning(f"admin_tables count failed for {tname}: {exc}")
             count = 0
             cols = []
         result[tname] = {

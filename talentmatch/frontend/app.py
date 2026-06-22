@@ -260,7 +260,7 @@ elif page == "talent":
                             if isinstance(sc, str):
                                 try:
                                     sc = json.loads(sc)
-                                except:
+                                except json.JSONDecodeError:
                                     sc = {}
                             if isinstance(sc, dict):
                                 st.markdown("**技能分类:**")

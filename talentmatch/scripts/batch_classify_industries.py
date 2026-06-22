@@ -28,7 +28,7 @@ for row in rows:
     if isinstance(skills_raw, str):
         try:
             skills = json.loads(skills_raw) if skills_raw.startswith("[") else []
-        except:
+        except json.JSONDecodeError:
             skills = []
     else:
         skills = skills_raw or []
@@ -37,7 +37,7 @@ for row in rows:
     if isinstance(current_tags_raw, str):
         try:
             current_tags = json.loads(current_tags_raw) if current_tags_raw.startswith("[") else []
-        except:
+        except json.JSONDecodeError:
             current_tags = []
     else:
         current_tags = current_tags_raw or []

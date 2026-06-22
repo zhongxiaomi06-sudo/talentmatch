@@ -90,7 +90,7 @@ for row in all_rows:
     if isinstance(skills_raw, str):
         try:
             skills = json.loads(skills_raw) if skills_raw.startswith("[") else []
-        except:
+        except json.JSONDecodeError:
             skills = []
     else:
         skills = skills_raw or []

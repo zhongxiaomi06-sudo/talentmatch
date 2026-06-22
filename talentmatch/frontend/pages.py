@@ -194,7 +194,7 @@ async def talent_pool_page():
                                 st.markdown("**技能分类:**")
                                 for cat, skills in sc_data.items():
                                     st.markdown(f"*{cat}:* {', '.join(skills[:5])}")
-                        except:
+                        except json.JSONDecodeError:
                             pass
                     
                     # Feedback section
