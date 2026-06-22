@@ -620,21 +620,3 @@ async def find_duplicates(email: str = "", name: str = ""):
         raise HTTPException(400, "Provide email or name")
     s = get_storage()
     return {"duplicates": s.get_duplicate_candidates(email, name)}
-# ── Health / Status ──────────────────────────────────────
-
-
-async def agent_status():
-    """Get agent pipeline system status and statistics"""
-    from .base import BaseAgent
-    s = get_storage()
-    stats = s.get_stats() if s else {}
-    return {
-        "status": "ok",
-        "agents_available": [
-            "JDParserAgent", "ResumeScreenerAgent", "MatchScorerAgent",
-            "OutreachDrafterAgent", "InterviewGeneratorAgent", "BiasMitigatorAgent",
-        ],
-        "pipeline_available": True,
-        "storage_stats": stats,
-        "active_pipelines": len(_pipelines),
-    }

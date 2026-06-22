@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo '[HOOK] 代码已修改 - 请完成: 测试→构建→部署→验证。3轮未解决则停止。'"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat /Users/ashley/Documents/简历的工作信息/CLAUDE.md 2>/dev/null"
+          }
+        ]
+      }
+    ]
+  }
+}

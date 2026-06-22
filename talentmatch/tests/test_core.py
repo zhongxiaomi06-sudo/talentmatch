@@ -17,7 +17,7 @@ FAIL = 0
 SKIP = 0
 
 
-def test(name: str, condition: bool, detail: str = ""):
+def check(name: str, condition: bool, detail: str = ""):
     global PASS, FAIL
     if condition:
         PASS += 1
@@ -69,11 +69,11 @@ def http_post_file(path: str, filepath: str) -> dict:
 def suite_health():
     print("\n=== Health Check ===")
     result = http_get("/health")
-    test("API reachable", "_error" not in result)
-    test("Status ok", result.get("status") == "ok", str(result))
-    test("Version exists", bool(result.get("version")))
+    check("API reachable", "_error" not in result)
+    check("Status ok", result.get("status") == "ok", str(result))
+    check("Version exists", bool(result.get("version")))
     stats = result.get("stats", {})
-    test("Stats object present", isinstance(stats, dict))
+    check("Stats object present", isinstance(stats, dict))
 
 
 def suite_resume_parse():
@@ -86,58 +86,58 @@ def suite_resume_parse():
 
     result = http_post_file("/api/parse", txt_path)
     if "_error" in result:
-        test("Parse API reachable", False, result["_error"])
+        check("Parse API reachable", False, result["_error"])
         return
 
-    test("Parse succeeded", "id" in result, str(result.get("_error", "")))
-    test("Name extracted", bool(result.get("name") or result.get("candidate_name") or result.get("current_role")),
+    check("Parse succeeded", "id" in result, str(result.get("_error", "")))
+    check("Name extracted", bool(result.get("name") or result.get("candidate_name") or result.get("current_role")),
          f"current_role={result.get('current_role','')}")
-    test("Skills extracted", len(result.get("skills", [])) > 0,
+    check("Skills extracted", len(result.get("skills", [])) > 0,
          f"got {len(result.get('skills',[]))} skills")
-    test("Education extracted", len(result.get("education", [])) > 0,
+    check("Education extracted", len(result.get("education", [])) > 0,
          str(result.get("education", [])))
-    test("Work experience extracted", len(result.get("work_experience", [])) > 0)
+    check("Work experience extracted", len(result.get("work_experience", [])) > 0)
 
     stability = result.get("career_stability", "")
-    test("Career stability detected", stability in ("稳定", "一般", "频繁跳槽"), f"got '{stability}'")
-    test("ATS score computed", result.get("ats_score", 0) > 0, f"ats={result.get('ats_score',0)}")
+    check("Career stability detected", stability in ("稳定", "一般", "频繁跳槽"), f"got '{stability}'")
+    check("ATS score computed", result.get("ats_score", 0) > 0, f"ats={result.get('ats_score',0)}")
 
 
 def suite_candidates():
     print("\n=== Candidates API ===")
     result = http_get("/api/candidates?limit=5")
     if "_error" in result:
-        test("Candidates API reachable", False, result["_error"])
+        check("Candidates API reachable", False, result["_error"])
         return
 
     candidates = result if isinstance(result, list) else []
-    test("Returns list", isinstance(candidates, list))
-    test("Has data", len(candidates) > 0, f"got {len(candidates)} candidates")
+    check("Returns list", isinstance(candidates, list))
+    check("Has data", len(candidates) > 0, f"got {len(candidates)} candidates")
 
     if candidates:
         c = candidates[0]
-        test("Has ID", bool(c.get("id")))
-        test("Has role or name", bool(c.get("current_role") or c.get("name")),
+        check("Has ID", bool(c.get("id")))
+        check("Has role or name", bool(c.get("current_role") or c.get("name")),
              f"role={c.get('current_role','')}")
 
         # Test single candidate fetch
         cid = c["id"]
         single = http_get(f"/api/candidates/{cid}")
-        test("Single fetch works", single.get("id") == cid, str(single.get("_error", "")))
+        check("Single fetch works", single.get("id") == cid, str(single.get("_error", "")))
 
 
 def suite_search():
     print("\n=== Vector Search ===")
     result = http_get("/api/candidates/search/AI")
     if "_error" in result:
-        test("Search API reachable", False, result["_error"])
+        check("Search API reachable", False, result["_error"])
         return
 
     results = result if isinstance(result, list) else []
-    test("Search returns list", isinstance(results, list))
+    check("Search returns list", isinstance(results, list))
     if results:
-        test("Search has results", len(results) > 0, f"found {len(results)}")
-        test("Has relevance score", results[0].get("_relevance") is not None,
+        check("Search has results", len(results) > 0, f"found {len(results)}")
+        check("Has relevance score", results[0].get("_relevance") is not None,
              f"relevance={results[0].get('_relevance')}")
 
 
@@ -153,13 +153,13 @@ def suite_jobs():
         "industry": "HR Tech"
     }
     result = http_post_json("/api/jobs", job_data)
-    test("Job created", result.get("status") == "ok", str(result.get("_error", "")))
+    check("Job created", result.get("status") == "ok", str(result.get("_error", "")))
 
     # List jobs
     jobs = http_get("/api/jobs")
-    test("Jobs list returns", isinstance(jobs, list) if isinstance(jobs, list) else False)
+    check("Jobs list returns", isinstance(jobs, list) if isinstance(jobs, list) else False)
     if isinstance(jobs, list):
-        test("Jobs list non-empty", len(jobs) > 0, f"found {len(jobs)}")
+        check("Jobs list non-empty", len(jobs) > 0, f"found {len(jobs)}")
 
 
 def suite_match():
@@ -171,28 +171,28 @@ def suite_match():
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"})
         resp = urllib.request.urlopen(req, timeout=30)
         result = json.loads(resp.read().decode())
-        test("Match API reachable", True)
+        check("Match API reachable", True)
         matches = result.get("matches", [])
-        test("Match returns list", isinstance(matches, list))
+        check("Match returns list", isinstance(matches, list))
         if matches:
             m = matches[0]
-            test("Match has score", m.get("overall_score", 0) > 0, f"score={m.get('overall_score',0)}")
-            test("Match has recommendation", bool(m.get("recommendation")),
+            check("Match has score", m.get("overall_score", 0) > 0, f"score={m.get('overall_score',0)}")
+            check("Match has recommendation", bool(m.get("recommendation")),
                  f"rec={m.get('recommendation','')}")
-            test("Match has strengths", len(m.get("strengths", [])) > 0)
+            check("Match has strengths", len(m.get("strengths", [])) > 0)
     except Exception as e:
-        test("Match API reachable", False, str(e))
+        check("Match API reachable", False, str(e))
 
 
 def suite_stats():
     print("\n=== Stats ===")
     result = http_get("/api/stats")
     if "_error" in result:
-        test("Stats API reachable", False, result["_error"])
+        check("Stats API reachable", False, result["_error"])
         return
-    test("Stats has candidates", "candidates" in result)
-    test("Stats has jobs", "active_jobs" in result)
-    test("Stats has matches", "matches" in result)
+    check("Stats has candidates", "candidates" in result)
+    check("Stats has jobs", "active_jobs" in result)
+    check("Stats has matches", "matches" in result)
 
 
 if __name__ == "__main__":

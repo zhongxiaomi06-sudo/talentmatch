@@ -52,7 +52,7 @@ if [ -d "$LOCAL_SRC/frontend/react-app/dist" ]; then
     echo "🎨 部署前端..."
     rsync -avz --delete -e "ssh $SSH_OPTS" \
       "$LOCAL_SRC/frontend/react-app/dist/" \
-      "$SERVER:$REMOTE_DIR/frontend/react-dist/" 2>&1 | tail -1
+      "$SERVER:/opt/talentmatch/frontend/react-dist/" 2>&1 | tail -1
     ssh $SSH_OPTS "$SERVER" "nginx -s reload" 2>/dev/null || true
 fi
 

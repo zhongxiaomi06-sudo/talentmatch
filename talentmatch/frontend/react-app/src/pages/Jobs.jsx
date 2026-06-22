@@ -9,6 +9,7 @@ import {
   TeamOutlined, CloseCircleOutlined, WarningOutlined,
   EnvironmentOutlined, DollarOutlined, ClockCircleOutlined,
   BankOutlined, FileTextOutlined, TagsOutlined,
+  SearchOutlined,
 } from '@ant-design/icons';
 import { api } from '../api';
 
@@ -20,6 +21,7 @@ export default function Jobs({ navigate }) {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('active');
+  const [searchText, setSearchText] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [form] = Form.useForm();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -29,9 +31,27 @@ export default function Jobs({ navigate }) {
 
   const loadData = () => {
     setLoading(true);
-    api.getJobs(status).then(d => { setData(d || []); setLoading(false); }).catch(() => setLoading(false));
+    api.getJobs(status).then(d => {
+      let items = [];
+      if (Array.isArray(d)) items = d;
+      else if (d && Array.isArray(d.items)) items = d.items;
+      else if (d && typeof d === 'object') items = Object.values(d).filter(v => typeof v === 'object' && v);
+
+      // client-side search
+      if (searchText) {
+        const q = searchText.toLowerCase();
+        items = items.filter(j =>
+          (j.title && j.title.toLowerCase().includes(q)) ||
+          (j.company && j.company.toLowerCase().includes(q)) ||
+          (j.description && j.description.toLowerCase().includes(q))
+        );
+      }
+
+      setData(items);
+      setLoading(false);
+    }).catch(() => setLoading(false));
   };
-  useEffect(() => { loadData(); }, [status]);
+  useEffect(() => { loadData(); }, [status, searchText]);
 
   const showDetail = async (record) => {
     setSelectedJob(record);
@@ -144,13 +164,22 @@ export default function Jobs({ navigate }) {
       </Row>
 
       <Card style={{ borderRadius: 10, marginBottom: 14 }} styles={{ body: { padding: '12px 16px' } }}>
-        <Row justify="space-between" align="middle">
+        <Row justify="space-between" align="middle" gutter={[12, 12]}>
+          <Col xs={24} sm={12} md={8}>
+            <Input.Search
+              placeholder="搜索职位、公司..."
+              value={searchText}
+              onChange={e => setSearchText(e.target.value)}
+              onSearch={() => {}}
+              allowClear
+              style={{ borderRadius: 6 }}
+            />
+          </Col>
           <Col><Flex gap={8} align="center">
             <Select value={status} onChange={setStatus} style={{ width: 120 }} size="small"
               options={[{ value: 'active', label: '活跃中' }, { value: 'closed', label: '已关闭' }, { value: 'all', label: '全部' }]} />
-            <Button size="small" icon={<FilterOutlined />}>筛选</Button>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)} style={{ borderRadius: 6 }}>新建职位</Button>
           </Flex></Col>
-          <Col><Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)} style={{ borderRadius: 6 }}>新建职位</Button></Col>
         </Row>
       </Card>
 

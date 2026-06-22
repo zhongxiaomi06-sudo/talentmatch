@@ -84,6 +84,7 @@ export const api = {
   // ── 候选人 ──
   getCandidates: (query) =>
     request(query ? `/candidates/search/${encodeURIComponent(query)}` : '/candidates'),
+  getMyCandidates: () => request('/candidates/mine'),
   getCandidate: (id) => request(`/candidates/${id}`),
   deleteCandidate: (id) => request(`/candidates/${id}`, { method: 'DELETE' }),
 

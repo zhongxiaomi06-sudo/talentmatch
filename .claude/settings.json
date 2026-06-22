@@ -16,16 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo '[HOOK] 代码已修改 — 请确保完成: 测试→构建→部署→验证'"
-          }
-        ]
-      },
-      {
-        "matcher": "Bash(bash deploy.sh*)",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sleep 3 && curl -sf https://yorkteam.cn/health && echo ' [DEPLOY HEALTHY]' || echo ' [DEPLOY CHECK FAILED]'"
+            "command": "echo '[HOOK] 代码已修改 - 请完成: 测试→构建→部署→验证。3轮未解决则停止。'"
           }
         ]
       }
@@ -44,7 +35,7 @@
       "Bash(scp:*)",
       "Bash(systemctl:*)",
       "Bash(python:*)",
-      "Bash(python3:*）",
+      "Bash(python3:*)",
       "Bash(echo:*)",
       "Bash(ls:*)",
       "Bash(cat:*)",
@@ -56,12 +47,9 @@
       "Bash(cd:*)",
       "Bash(source:*)",
       "Bash(pip:*)",
-      "Bash(pip3:*)",
       "Bash(rsync:*)",
       "Bash(diff:*)",
       "Bash(ruff:*)",
-      "Skill(lark-skill-maker)",
-      "Skill(lark-base)",
       "Skill(lark-doc)",
       "Skill(lark-drive)",
       "Skill(lark-im)",
@@ -72,7 +60,8 @@
   "env": {
     "TALENTMATCH_SERVER": "47.110.93.137",
     "TALENTMATCH_DOMAIN": "yorkteam.cn",
-    "TALENTMATCH_DEPLOY_PATH": "/opt/talentmatch",
-    "TALENTMATCH_SERVICE": "talentmatch"
-  }
+    "TALENTMATCH_DEPLOY_PATH": "/opt/recruit-bot-v5",
+    "TALENTMATCH_SERVICE": "recruit-bot"
+  },
+  "maxThinkingTokens": 4000
 }

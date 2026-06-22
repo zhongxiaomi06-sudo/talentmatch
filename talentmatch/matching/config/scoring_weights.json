@@ -1,10 +1,11 @@
 {
-  "skill_match": 0.35,
-  "experience": 0.20,
-  "education": 0.10,
-  "stability": 0.12,
-  "company_tier": 0.08,
-  "salary_fit": 0.05,
-  "industry_alignment": 0.05,
-  "role_level_match": 0.05
+  "skill_match": 0.25512665165074744,
+  "experience": 0.19784132107970082,
+  "education": 0.14845741541500546,
+  "stability": 0.14845741541500546,
+  "company_tier": 0.09635739493875191,
+  "ai_skill_bonus": 0.07660383267287378,
+  "salary_fit": 0.037096708141117526,
+  "industry_alignment": 0.020059260686797635,
+  "role_level_match": 0.02
 }

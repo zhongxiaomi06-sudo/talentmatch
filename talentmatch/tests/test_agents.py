@@ -574,26 +574,44 @@ class TestMainIntegration(unittest.TestCase):
 
     def test_main_imports_agent_router(self):
         import ast
-        main_path = os.path.join(os.path.dirname(__file__), "..", "main.py")
-        with open(main_path) as f:
-            tree = ast.parse(f.read())
+        # Check both entry points: main.py and app/__init__.py
+        paths = [
+            os.path.join(os.path.dirname(__file__), "..", "main.py"),
+            os.path.join(os.path.dirname(__file__), "..", "app", "__init__.py"),
+        ]
         found_import = False
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom):
-                if "agents.router" in (node.module or ""):
-                    found_import = True
-        self.assertTrue(found_import, "main.py should import agent router")
+        for main_path in paths:
+            if not os.path.exists(main_path):
+                continue
+            with open(main_path) as f:
+                tree = ast.parse(f.read())
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.Import, ast.ImportFrom)):
+                    module = getattr(node, 'module', '') or ''
+                    if 'agents.router' in module:
+                        found_import = True
+                    for alias in getattr(node, 'names', []):
+                        if 'agents.router' in (alias.name or ''):
+                            found_import = True
+        self.assertTrue(found_import, "agents.router should be imported in main.py or app/__init__.py")
 
     def test_main_includes_router(self):
-        main_path = os.path.join(os.path.dirname(__file__), "..", "main.py")
-        with open(main_path) as f:
-            content = f.read()
-        include_calls = [line for line in content.split("\n")
-                         if "include_router" in line]
-        init_calls = [line for line in content.split("\n")
-                      if "init_router(storage)" in line or "init_agent_router(storage)" in line]
-        self.assertGreater(len(include_calls), 0, "main.py should include_router")
-        self.assertGreater(len(init_calls), 0, "main.py should init_router in lifespan")
+        # Check both entry points
+        paths = [
+            os.path.join(os.path.dirname(__file__), "..", "main.py"),
+            os.path.join(os.path.dirname(__file__), "..", "app", "__init__.py"),
+        ]
+        include_calls = 0
+        init_calls = 0
+        for p in paths:
+            if not os.path.exists(p):
+                continue
+            with open(p) as f:
+                content = f.read()
+            include_calls += len([l for l in content.split("\n") if "include_router" in l])
+            init_calls += len([l for l in content.split("\n") if "init_router(storage)" in l or "init_agent_router(storage)" in l])
+        self.assertGreater(include_calls, 0, "should include_router in at least one entry point")
+        self.assertGreater(init_calls, 0, "should init_router in at least one entry point")
 
 
 class TestEndToEndFlow(unittest.TestCase):

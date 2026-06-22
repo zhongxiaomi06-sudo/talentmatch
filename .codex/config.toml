@@ -1,0 +1,8 @@
+[shell_environment_policy]
+inherit = "core"
+
+[shell_environment_policy.set]
+TALENTMATCH_SERVER = "47.110.93.137"
+TALENTMATCH_DOMAIN = "yorkteam.cn"
+TALENTMATCH_DEPLOY_PATH = "/opt/recruit-bot-v5"
+TALENTMATCH_SERVICE = "recruit-bot"

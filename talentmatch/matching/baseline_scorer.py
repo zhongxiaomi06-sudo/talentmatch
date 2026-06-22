@@ -8,13 +8,14 @@ from typing import Optional, List, Dict, Any
 
 def compute_baseline_score(candidate: dict) -> float:
     """Compute a baseline ATS score from candidate data.
-    
+
     Score 0-100, based on:
     - Years experience (0-25)
     - Skills count & quality (0-30)
     - Education level (0-20)
     - Role seniority (0-15)
     - Career stability (0-10)
+    - AI skill bonus (0-15)
     """
     score = 0.0
     
@@ -121,6 +122,26 @@ def compute_baseline_score(candidate: dict) -> float:
     elif "一般" in stability:
         score += 5
     
+    # ── 6. AI skill bonus (0-15) ──
+    ai_keywords = {
+        "llm", "大模型", "大语言模型", "aigc", "rag", "langchain", "fine-tune", "微调", "rlhf",
+        "agent", "prompt engineering",
+        "推荐系统", "推荐算法", "搜索算法", "nlp", "自然语言处理", "计算机视觉", "cv",
+        "语音识别", "transformer", "bert", "gpt", "diffusion", "stable diffusion",
+        "machine learning", "deep learning", "pytorch", "tensorflow", "jax",
+        "scikit-learn", "onnx", "机器学习", "深度学习", "数据科学",
+        "ml", "dl",
+    }
+    ai_hit = sum(1 for s in skills if s.strip().lower() in ai_keywords)
+    if ai_hit >= 5:
+        score += 15
+    elif ai_hit >= 3:
+        score += 12
+    elif ai_hit >= 2:
+        score += 8
+    elif ai_hit >= 1:
+        score += 4
+
     # ── Company name presence bonus ──
     if candidate.get("current_company") and len(candidate["current_company"].strip()) > 1:
         score += 2

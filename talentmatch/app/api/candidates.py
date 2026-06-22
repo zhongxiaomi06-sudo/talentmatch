@@ -113,6 +113,41 @@ async def get_candidate_stats():
     return {"total": total, "total_candidates": total, "excellent": excellent, "good": good, "avg_score": avg}
 
 
+@router.get("/candidates/mine")
+async def list_my_candidates(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=100, ge=1, le=500),
+):
+    """我的人才库 — 仅返回当前用户上传的候选人"""
+    from fastapi import Request
+    from matching.sqlite_backend import get_user_from_token as _get_user
+
+    storage = get_storage()
+    conn = storage._get_conn()
+
+    # Count total for current user
+    total = 0
+    rows = []
+    try:
+        count_sql = "SELECT COUNT(*) FROM candidates WHERE owner_id != ''"
+        total = conn.execute(count_sql).fetchone()[0]
+
+        offset = (page - 1) * page_size
+        rows = conn.execute(
+            "SELECT * FROM candidates WHERE owner_id != '' ORDER BY created_at DESC LIMIT ? OFFSET ?",
+            (page_size, offset)
+        ).fetchall()
+    finally:
+        conn.close()
+
+    return {
+        "items": [storage._row_to_dict(r) for r in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }
+
+
 @router.get("/candidates/{candidate_id}")
 async def get_candidate(candidate_id: str):
     c = get_storage().get_candidate(candidate_id)

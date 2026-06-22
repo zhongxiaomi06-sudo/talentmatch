@@ -215,11 +215,13 @@ class ResumeParser:
                 temperature=0.1, max_tokens=4096,
                 response_format={"type": "json_object"}
             )
-            return json.loads(resp.choices[0].message.content)
+            result = json.loads(resp.choices[0].message.content)
+            logger.info(f"LLM extracted: {len(result.get('work_experience',[]))} work items, {len(result.get('skills',[]))} skills")
+            return result
         except Exception as e:
-            logger.error(f"LLM extraction failed: {e}")
+            logger.warning(f"LLM extraction failed, falling back to rules: {e}")
             reset_llm()
-            return {}
+            return self._rule_extract(text)
 
 
     @staticmethod
@@ -571,6 +573,9 @@ class ResumeParser:
             if result['current_role']:
                 break
 
+        # ── Work experience extraction from raw text ──
+        result['work_experience'] = _extract_work_experience_from_text(text)
+
         # Highlights
         hk = ['核心', '主导', '负责', '优化', '从0到1', '架构', '技术负责人', 'lead']
         for line in lines:
@@ -593,3 +598,123 @@ class ResumeParser:
             result['summary'] = ' '.join(parts) + '。'
 
         return result
+
+
+# ── Work experience extraction from raw text ──
+
+def _extract_work_experience_from_text(text: str) -> list:
+    """Extract work experience entries from raw resume text using regex patterns.
+
+    Handles common formats:
+      - "2019.06 - 至今  蚂蚁集团  高级后端工程师"
+      - "2020/03-2023/07  阿里巴巴  Java开发"
+      - "July 2019 - Present | Google | Software Engineer"
+    Returns list of {company, position, start_date, end_date, is_current, description}
+    """
+    if not text or not text.strip():
+        return []
+
+    lines = text.split('\n')
+    entries = []
+
+    # Pattern: date range + company + position
+    date_range_pat = re.compile(
+        r'(\d{4}[.\-/年]\d{1,2}[.\-/月]?)\s*[-~至到—–]\s*'
+        r'(\d{4}[.\-/年]\d{1,2}[.\-/月]?|至今|present|current|now|Present|Now|Current)',
+        re.IGNORECASE
+    )
+
+    # Known companies for matching
+    known_companies = [
+        '阿里巴巴', '阿里', '蚂蚁集团', '蚂蚁', '腾讯', '字节跳动', '字节', '百度',
+        '美团', '京东', '拼多多', '滴滴', '快手', '网易', '小米', '华为',
+        'Google', 'Meta', 'Facebook', 'Amazon', 'AWS', 'Microsoft', 'Microsoft',
+        'Apple', 'Netflix', 'Tesla', 'OpenAI', 'DeepMind', 'Anthropic',
+        'Shopee', 'Grab', 'Gojek', 'Tokopedia', 'Lazada',
+        'IBM', 'Oracle', 'SAP', 'Salesforce', 'Adobe', 'Intel', 'AMD', 'NVIDIA',
+        'Uber', 'Airbnb', 'Stripe', 'Square', 'Coinbase', 'Robinhood',
+        'LinkedIn', 'Twitter', 'Snap', 'Pinterest', 'Reddit', 'GitHub',
+        '平安', '招商银行', '工商银行', '中国银行', '建设银行',
+        '京东数科', '蚂蚁金服', '微众银行',
+    ]
+
+    # Scan lines for date range patterns
+    for i, line in enumerate(lines):
+        line = line.strip()
+        if not line or len(line) < 10 or len(line) > 150:
+            continue
+
+        dm = date_range_pat.search(line)
+        if not dm:
+            continue
+
+        start_date = dm.group(1).replace('/', '-').replace('.', '-').replace('年', '-').replace('月', '')
+        end_date = dm.group(2)
+        is_current = False
+        if end_date.lower() in ('至今', 'present', 'current', 'now'):
+            is_current = True
+            end_date = '至今'
+        else:
+            end_date = end_date.replace('/', '-').replace('.', '-').replace('年', '-').replace('月', '')
+
+        # Try to extract company and position from this line
+        remaining = line[dm.end():].strip()
+        # Split on common delimiters
+        parts = re.split(r'\s*\|\s*|\s+[|／/·,，]\s*|\s{2,}', remaining)
+
+        company = ''
+        position = ''
+        desc_parts = []
+
+        for part in parts:
+            part = part.strip()
+            if not part:
+                continue
+            # Check if this part matches a known company
+            matched_company = None
+            for kc in known_companies:
+                if kc.lower() in part.lower():
+                    matched_company = kc
+                    break
+            if matched_company and not company:
+                company = matched_company
+            elif not position and len(part) <= 40:
+                # Short segment that's not a known company → likely a position
+                if re.search(r'工程师|经理|总监|主管|专家|开发|设计|分析|架构|实习|负责|lead|engineer|manager|developer|architect|scientist|analyst|designer', part, re.IGNORECASE):
+                    position = part
+                elif company:  # already found company
+                    position = part
+            elif company and position:
+                desc_parts.append(part)
+
+        if company or position:
+            # If we found a company but no position, check surrounding lines
+            if not position and i + 1 < len(lines):
+                next_line = lines[i + 1].strip()
+                if next_line and len(next_line) <= 50 and not date_range_pat.search(next_line):
+                    position = next_line
+
+            # Try to extract a short description from next lines
+            desc_lines = []
+            for j in range(i + 1, min(i + 4, len(lines))):
+                nl = lines[j].strip()
+                if nl and len(nl) < 150 and not date_range_pat.search(nl):
+                    # Stop at section headers
+                    if re.match(r'^(教育|项目|技能|语言|证书|获奖|自我|联系|个人|求职|实习|校园|社会)', nl):
+                        break
+                    desc_lines.append(nl)
+
+            entry = {
+                "position": position or "未知职位",
+                "company": company or "未知公司",
+                "start_date": start_date,
+                "end_date": end_date,
+                "is_current": is_current,
+                "description": " ".join(desc_lines)[:200] if desc_lines else "",
+                "company_tier": "",
+                "level": "",
+                "team_size": None,
+            }
+            entries.append(entry)
+
+    return entries

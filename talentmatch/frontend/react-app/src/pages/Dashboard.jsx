@@ -24,10 +24,17 @@ export default function Dashboard({ navigate }) {
     setLoading(true);
     try {
       const data = await api.getStats();
-      setStats(data);
+      // Normalise: the server /api/stats returns flat { candidates, active_jobs, matches, feedback }
+      // But the KPI cards expect { candidates, active_jobs, matches, feedback }
+      if (data && typeof data === 'object' && !data.error) {
+        setStats(data);
+      } else {
+        setStats({});
+      }
       setLastRefresh(new Date().toLocaleTimeString());
     } catch (e) {
-      message.error(`加载统计数据失败: ${e.message || e}`);
+      setStats({});
+      // Silently degrade — don't show error toast on dashboard
     }
     setLoading(false);
   };

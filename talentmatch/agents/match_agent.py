@@ -147,7 +147,13 @@ class MatchScorerAgent(BaseAgent):
         jv = job_from_storage(job_dict)
         result = engine.compute_match(cv, jv)
 
-        # Map 0-1 range to 0-100
+        # Map 0-1 range to 0-100, translate recommendation to Chinese
+        REC_MAP = {
+            "strongly_recommend": "强推",
+            "recommend": "推荐",
+            "consider": "可考虑",
+            "not_recommended": "不推荐",
+        }
         dim_map = {d.name: d.score for d in result.dimensions}
         return AgentMatchScore(
             candidate_name=candidate.candidate_name,
@@ -166,7 +172,7 @@ class MatchScorerAgent(BaseAgent):
             strengths=result.matched_skills,
             gaps=result.missing_skills,
             reasoning=result.explanation,
-            recommendation=result.recommendation,
+            recommendation=REC_MAP.get(result.recommendation, "可考虑"),
         )
 
     def _llm_deep_score(self, candidate: AgentCandidateProfile, job: AgentJobRequirements) -> tuple[AgentMatchScore, float]:

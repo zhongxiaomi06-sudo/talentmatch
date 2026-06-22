@@ -37,41 +37,32 @@ class MatchPipeline:
             seen_ids: Set[str] = set()
             candidates = []
 
-            # Strategy A: Vector search on full JD text
-            vec_results = []
-            if hasattr(self.storage, 'search_candidates_vector'):
-                vec_results = self.storage.search_candidates_vector(jd_text, limit=top_k * 2)
-            for c in vec_results:
-                cid = c.get("id", "")
-                if cid and cid not in seen_ids:
-                    seen_ids.add(cid)
-                    candidates.append(c)
+            has_vector = hasattr(self.storage, 'search_candidates_vector')
+            search_fn = getattr(self.storage, 'search_candidates_text', self.storage.search_candidates)
 
-            # Strategy B: Text search on required skills
-            required = job.required_skills[:5]
-            for skill in required:
-                if not skill.strip():
-                    continue
-                search_fn = getattr(self.storage, 'search_candidates_text', self.storage.search_candidates)
-                skill_results = search_fn(skill, limit=3) if search_fn.__name__ == 'search_candidates_text' else search_fn(skill, limit=3)
-                for c in skill_results:
-                    cid = c.get("id", "")
-                    if cid and cid not in seen_ids:
-                        seen_ids.add(cid)
-                        candidates.append(c)
+            from concurrent.futures import ThreadPoolExecutor, as_completed
 
-            # Strategy C: If too few candidates, broaden search
-            if len(candidates) < 5 and job.preferred_skills:
-                search_fn = getattr(self.storage, 'search_candidates_text', self.storage.search_candidates)
-                for skill in job.preferred_skills[:3]:
-                    if not skill.strip():
-                        continue
-                    broad_results = search_fn(skill, limit=3) if search_fn.__name__ == 'search_candidates_text' else search_fn(skill, limit=3)
-                    for c in broad_results:
-                        cid = c.get("id", "")
-                        if cid and cid not in seen_ids:
-                            seen_ids.add(cid)
-                            candidates.append(c)
+            tasks = []
+            if has_vector:
+                tasks.append(("vec", lambda: self.storage.search_candidates_vector(jd_text, limit=top_k * 2)))
+            for skill in job.required_skills[:5]:
+                if skill.strip():
+                    tasks.append(("skill", lambda s=skill: search_fn(s, limit=3)))
+            for skill in job.preferred_skills[:3]:
+                if skill.strip():
+                    tasks.append(("pref", lambda s=skill: search_fn(s, limit=3)))
+
+            with ThreadPoolExecutor(max_workers=min(len(tasks), 8)) as pool:
+                futures = {pool.submit(fn): label for label, fn in tasks}
+                for future in as_completed(futures):
+                    try:
+                        for c in future.result():
+                            cid = c.get("id", "")
+                            if cid and cid not in seen_ids:
+                                seen_ids.add(cid)
+                                candidates.append(c)
+                    except Exception:
+                        pass
 
             if not candidates:
                 if self.feishu and chat_id:

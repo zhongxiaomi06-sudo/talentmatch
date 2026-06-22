@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Layout as AntLayout, Menu, Typography, Avatar, Dropdown, Badge, Space, Flex, Tooltip, message } from 'antd';
 import {
   DashboardOutlined, TeamOutlined, SolutionOutlined,
-  ThunderboltOutlined, SearchOutlined, InboxOutlined,
+  ThunderboltOutlined, InboxOutlined,
   BarChartOutlined, BellOutlined, UserOutlined,
   MenuFoldOutlined, MenuUnfoldOutlined,
   SettingOutlined, LogoutOutlined,
@@ -16,7 +16,6 @@ const menuItems = [
   { key: 'candidates', icon: <TeamOutlined />, label: '人才库' },
   { key: 'jobs', icon: <SolutionOutlined />, label: '职位库' },
   { key: 'match', icon: <ThunderboltOutlined />, label: '智能匹配' },
-  { key: 'search', icon: <SearchOutlined />, label: '全局搜索' },
   { key: 'batch', icon: <InboxOutlined />, label: '批量导入' },
   { key: 'stats', icon: <BarChartOutlined />, label: '数据洞察' },
 ];
