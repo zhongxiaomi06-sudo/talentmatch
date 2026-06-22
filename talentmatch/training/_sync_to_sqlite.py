@@ -1,8 +1,17 @@
-import sys, json
+import sys, json, os
 sys.path.insert(0, "/opt/recruit-bot-v5")
 import pymysql, sqlite3
 
-rds = pymysql.connect(host="rm-bp12ok9so2ma3i3j7.mysql.rds.aliyuncs.com",user="app_bot",password="yorkmia2026",database="recruit_bot",connect_timeout=5)
+rds_host = os.environ.get("RDS_HOST", "")
+rds_user = os.environ.get("RDS_USER", "")
+rds_password = os.environ.get("RDS_PASSWORD", "")
+rds_database = os.environ.get("RDS_DATABASE", "recruit_bot")
+
+if not (rds_host and rds_user and rds_password):
+    print("ERROR: RDS_HOST, RDS_USER, RDS_PASSWORD must be set")
+    sys.exit(1)
+
+rds = pymysql.connect(host=rds_host, user=rds_user, password=rds_password, database=rds_database, connect_timeout=5)
 cur = rds.cursor()
 cur.execute("SELECT id, name, raw_text, skills, years_experience, education, current_role, current_company, source FROM candidates WHERE source = %s OR source IS NULL ORDER BY created_at DESC LIMIT 8000", ("generated",))
 rows = cur.fetchall()

@@ -78,7 +78,7 @@ def main():
     parser.add_argument("--instance-id", default="rm-bp12ok9so2ma3i3j7")
     parser.add_argument("--account", default="nick0539028287")
     parser.add_argument("--new-password", default="")
-    parser.add_argument("--env-file", default="../recruit-system/.env")
+    parser.add_argument("--env-file", default=".env")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
