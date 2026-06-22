@@ -438,6 +438,16 @@ export default function Candidates({ params, navigate }) {
 
   useEffect(() => { loadData(); }, [loadData]);
 
+  const openDetail = useCallback(async (record) => {
+    setDetail(record);
+    setDetailLoading(true);
+    try {
+      const full = await api.getCandidate(record.id || record._id);
+      if (full) setDetail(full);
+    } catch { /* use existing data */ }
+    setDetailLoading(false);
+  }, []);
+
   // 从 Match 等页面跳转过来时自动打开指定候选人详情
   useEffect(() => {
     if (!params?.id) return;
@@ -450,16 +460,6 @@ export default function Candidates({ params, navigate }) {
       openDetail({ id: params.id });
     }
   }, [params?.id, data, openDetail]);
-
-  const openDetail = useCallback(async (record) => {
-    setDetail(record);
-    setDetailLoading(true);
-    try {
-      const full = await api.getCandidate(record.id || record._id);
-      if (full) setDetail(full);
-    } catch { /* use existing data */ }
-    setDetailLoading(false);
-  }, []);
 
   /* ─── Table columns (York 8-column spec) ─── */
   const tableColumns = [
