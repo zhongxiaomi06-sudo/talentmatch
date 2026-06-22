@@ -124,13 +124,16 @@ def extract_text(path: str) -> str:
 EXTRACTION_PROMPT = """你是资深猎头简历分析师。从简历原文提取结构化信息，严格按JSON格式返回。
 
 规则：
-1. skills_classified 必须按领域分类
-2. education 中 985/211/QS50 字段需判断
-3. work_experience 中 company_tier: FAANG/大厂/独角兽/上市公司/中小型
-4. career_stability: 稳定/一般/频繁跳槽
-5. tech_depth: 浅/中/深
-6. highlights 提取3-5个最亮眼卖点
-7. summary 50字以内概括候选人核心价值
+1. skills 必须穷尽简历中提到的所有技术/工具/语言，包括短句如"具备较强的Python、SQL、MySQL能力"要拆出 Python、SQL、MySQL
+2. skills_classified 必须按领域分类
+3. education 中 985/211/QS50 字段需判断
+4. work_experience 中 company_tier: FAANG/大厂/独角兽/上市公司/中小型
+5. career_stability: 稳定/一般/频繁跳槽
+6. tech_depth: 浅/中/深
+7. highlights 提取3-5个最亮眼卖点
+8. summary 50字以内概括候选人核心价值
+
+示例：原文"具备较强的Python、SQL、MySQL能力" → skills: ["Python", "SQL", "MySQL"], skills_classified.backend: ["Python"], skills_classified.data: ["SQL", "MySQL"]
 
 返回JSON：
 {"candidate_name":"","email":"","phone":"","wechat":"","location":"","current_role":"","current_company":"","years_experience":0,"education":[{"degree":"","institution":"","major":"","start_date":"","end_date":"","is_985":false,"is_211":false,"is_qs50":false}],"work_experience":[{"position":"","company":"","start_date":"","end_date":"","is_current":false,"description":"","company_tier":"","level":"","team_size":null}],"projects":[{"name":"","role":"","description":"","tech_stack":[],"impact":"","scale":""}],"skills":[],"skills_classified":{"ai_ml":[],"backend":[],"frontend":[],"cloud_devops":[],"data":[],"mobile":[],"product":[],"management":[],"other":[]},"certifications":[],"highlights":[],"career_stability":"","tech_depth":"","industry_tags":[],"role_level":"","summary":""}"""
@@ -165,7 +168,10 @@ class ResumeParser:
                 total_years = self._compute_years_from_work(work)
                 if total_years > 0:
                     structured_data["years_experience"] = total_years
-        
+
+        # Post-process: enhance skills extraction and classification
+        self._postprocess_skills(raw_text, structured_data)
+
         # Post-process: try extracting name from raw_text if missing
         if not structured_data.get("candidate_name"):
             # Scan first 60 lines for Chinese name patterns
@@ -255,6 +261,138 @@ class ResumeParser:
             except Exception:
                 continue
         return int(round(total))
+
+    @staticmethod
+    def _postprocess_skills(raw_text: str, structured: dict) -> None:
+        """Enhance skills extraction and classification from raw text.
+
+        Handles patterns like:
+          - 具备较强的Python、SQL、MySQL能力
+          - 熟悉Java、Spring、MySQL
+          - 精通Python, SQL, MySQL
+        """
+        import re as _re
+
+        skills = set(s.strip() for s in structured.get("skills", []) if isinstance(s, str))
+        text = raw_text or ""
+        text_lower = text.lower()
+
+        # Known skill aliases and normalizations
+        skill_aliases = {
+            "python": ["python"],
+            "sql": ["sql"],
+            "mysql": ["mysql"],
+            "postgresql": ["postgresql", "postgres"],
+            "mongodb": ["mongodb", "mongo"],
+            "redis": ["redis"],
+            "kafka": ["kafka"],
+            "elasticsearch": ["elasticsearch", "es"],
+            "java": ["java"],
+            "go": ["golang", "go 语言"],
+            "c++": ["c++"],
+            "javascript": ["javascript", "js"],
+            "typescript": ["typescript", "ts"],
+            "react": ["react"],
+            "vue": ["vue", "vue.js"],
+            "node.js": ["node.js", "nodejs"],
+            "docker": ["docker"],
+            "kubernetes": ["kubernetes", "k8s"],
+            "aws": ["aws", "amazon web services"],
+        }
+
+        # Direct keyword scan (case-insensitive, honor word boundaries for short tokens)
+        for canonical, aliases in skill_aliases.items():
+            for alias in aliases:
+                if len(alias) <= 3:
+                    # Short tokens: require word boundaries or separators
+                    pat = r'(?:^|[\s（）\(\)""''、，,；;])' + _re.escape(alias) + r'(?:$|[\s（）\(\)""''、，,；;])'
+                else:
+                    pat = _re.escape(alias)
+                if _re.search(pat, text_lower):
+                    skills.add(canonical.title() if canonical.isalpha() else canonical)
+                    break
+
+        # Pattern: 动词/形容词 + 技能列表 + 能力/技能/经验/技术/...
+        # Examples:
+        #   具备 Python、SQL、MySQL 能力
+        #   熟悉 Java, Spring, MySQL
+        #   掌握 Python/SQL/MySQL
+        pattern = _re.compile(
+            r'(?:具备|具有|拥有|熟悉|掌握|精通|了解|熟练|使用)'
+            r'[\s]*'
+            r'([一-龥a-zA-Z0-9\+#\.\-_\s（）()""''、，,；;/]+?)'
+            r'(?:能力|技能|经验|技术|语言|工具|框架|数据库|平台)',
+            _re.IGNORECASE,
+        )
+        for m in pattern.finditer(text):
+            chunk = m.group(1)
+            # Split by common separators
+            parts = _re.split(r'[、，,；;\s]+', chunk)
+            for part in parts:
+                part = part.strip('（）()""'' \t')
+                if not part or len(part) > 30:
+                    continue
+                # Strip common Chinese modifiers/adjectives that precede a skill
+                modifiers = ['较强的', '较强的', '扎实的', '良好的', '熟练的', '丰富的', '深入的', '过硬的', '优秀的', '卓越的']
+                for mod in modifiers:
+                    if part.startswith(mod):
+                        part = part[len(mod):].strip()
+                        break
+                if not part:
+                    continue
+                # Keep parts that look like skills (contain ASCII tech words or are short tech terms)
+                if _re.search(r'[a-zA-Z0-9\+#\.]', part) or len(part) <= 8:
+                    # Normalize case for known tokens
+                    part_lower = part.lower()
+                    matched = False
+                    for canonical, aliases in skill_aliases.items():
+                        if part_lower in aliases or part_lower == canonical:
+                            skills.add(canonical.title() if canonical.isalpha() else canonical)
+                            matched = True
+                            break
+                    if not matched and (len(part) >= 2 and not _re.fullmatch(r'[一-龥]+的?', part)):
+                        skills.add(part)
+
+        # Deduplicate and sort
+        structured["skills"] = sorted(skills, key=lambda x: x.lower())
+
+        # Ensure skills_classified exists and classify known skills
+        classified = structured.get("skills_classified")
+        if not isinstance(classified, dict):
+            classified = {
+                "ai_ml": [], "backend": [], "frontend": [], "cloud_devops": [],
+                "data": [], "mobile": [], "product": [], "management": [], "other": []
+            }
+            structured["skills_classified"] = classified
+
+        category_map = {
+            "ai_ml": ["python", "machine learning", "deep learning", "llm", "rag", "nlp",
+                      "tensorflow", "pytorch", "bert", "gpt", "langchain", "vector database", "chromadb"],
+            "backend": ["python", "java", "go", "golang", "rust", "c++", "c#",
+                        "django", "flask", "fastapi", "spring", "springboot", "node.js", "nodejs"],
+            "frontend": ["javascript", "typescript", "react", "vue", "angular", "html", "css"],
+            "cloud_devops": ["kubernetes", "k8s", "docker", "aws", "gcp", "azure", "ci/cd"],
+            "data": ["sql", "mysql", "postgresql", "mongodb", "redis", "kafka",
+                     "elasticsearch", "sqlite", "oracle", "db2", "数据分析", "数据仓库"],
+            "mobile": ["android", "ios", "flutter", "react native", "swift", "kotlin"],
+            "product": ["product management", "项目管理", "敏捷开发", "scrum"],
+            "management": ["团队管理", "项目管理", "敏捷开发"],
+        }
+
+        # Normalize classified to sets for dedup
+        classified_sets = {k: set(v) for k, v in classified.items()}
+        for skill in skills:
+            skill_lower = skill.lower()
+            placed = False
+            for cat, keywords in category_map.items():
+                if skill_lower in keywords:
+                    classified_sets[cat].add(skill)
+                    placed = True
+                    break
+            if not placed:
+                classified_sets.setdefault("other", set()).add(skill)
+
+        structured["skills_classified"] = {k: sorted(list(v)) for k, v in classified_sets.items()}
 
     def _compute_ats(self, raw_text: str, structured: dict) -> float:
         """猎头视角 ATS 评分 — 更接近真实人才评估的分布。
@@ -535,6 +673,7 @@ class ResumeParser:
             'django', 'flask', 'fastapi', 'spring', 'springboot',
             'kubernetes', 'k8s', 'docker', 'aws', 'gcp', 'azure',
             'mysql', 'postgresql', 'mongodb', 'redis', 'kafka', 'elasticsearch',
+            'sql', 'sqlite', 'oracle', 'db2',
             'machine learning', 'deep learning', 'llm', 'rag', 'nlp',
             'tensorflow', 'pytorch', 'bert', 'gpt', 'langchain',
             'vector database', 'chromadb', 'product management',
