@@ -282,7 +282,7 @@ class SqliteBackend(StorageBackend, SQLiteBackendBase):
             "id", "job_id", "candidate_id", "overall_score", "skill_score",
             "experience_score", "education_score", "project_score", "signal_score",
             "matched_skills", "missing_skills", "strengths", "gaps",
-            "reasoning", "recommendation", "created_at",
+            "reasoning", "recommendation", "weight_version", "created_at",
         }
         data = {k: v for k, v in data.items() if k in valid_cols}
         conn = self._get_conn()

@@ -230,6 +230,8 @@ class FeedbackLearner:
         conn = self.storage._get_conn()
         try:
             _ensure_weight_history_table(conn)
+            version = self.engine.weight_version
+            now = datetime.now().isoformat()
             conn.execute(
                 """
                 INSERT INTO weight_history (id, updated_at, sample_count, old_weights, new_weights, note)
@@ -237,11 +239,33 @@ class FeedbackLearner:
                 """,
                 (
                     str(uuid.uuid4()),
-                    datetime.now().isoformat(),
+                    now,
                     sample_count,
                     json.dumps(old_weights, ensure_ascii=False),
                     json.dumps(new_weights, ensure_ascii=False),
-                    f"BT feedback update from {sample_count} pairs",
+                    f"BT feedback update from {sample_count} pairs (version {version})",
+                ),
+            )
+            # Close any open experiment period and start a new one
+            conn.execute(
+                """
+                UPDATE bt_experiment_periods
+                SET ended_at = ?
+                WHERE ended_at = ''
+                """,
+                (now,),
+            )
+            conn.execute(
+                """
+                INSERT INTO bt_experiment_periods (id, weight_version, started_at, weights, sample_count)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    str(uuid.uuid4()),
+                    version,
+                    now,
+                    json.dumps(new_weights, ensure_ascii=False),
+                    sample_count,
                 ),
             )
             conn.commit()

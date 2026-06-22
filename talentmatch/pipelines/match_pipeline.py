@@ -96,6 +96,7 @@ class MatchPipeline:
                     "missing_skills": result.missing_skills,
                     "recommendation": result.recommendation,
                     "explanation": result.explanation,
+                    "weight_version": self.match_engine.weight_version,
                     "dimensions": [
                         {"name": d.name, "score": d.score, "weight": d.weight, "evidence": d.evidence}
                         for d in result.dimensions

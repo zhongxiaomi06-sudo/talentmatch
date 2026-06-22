@@ -24,6 +24,8 @@ from pathlib import Path
 
 import numpy as np
 
+from datetime import datetime
+
 logger = logging.getLogger(__name__)
 
 # ── 权重配置 ────────────────────────────────────────────
@@ -148,6 +150,13 @@ class UnifiedMatchEngine:
         self._embedder = None
         self._tfidf = None
         self._feedback_buffer: List[Dict] = []  # (winner_id, loser_id, dimension)
+
+    @property
+    def weight_version(self) -> str:
+        """Return a stable identifier for the current weight configuration."""
+        import hashlib
+        payload = json.dumps(self.weights, sort_keys=True, ensure_ascii=False)
+        return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
     # ── 语义嵌入 ────────────────────────────────────────
 

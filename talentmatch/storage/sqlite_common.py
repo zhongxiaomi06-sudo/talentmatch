@@ -191,6 +191,7 @@ UNIFIED_SCHEMA = """
         gaps TEXT DEFAULT '[]',
         reasoning TEXT DEFAULT '',
         recommendation TEXT DEFAULT '',
+        weight_version TEXT DEFAULT '',
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS feedback (
@@ -234,6 +235,14 @@ UNIFIED_SCHEMA = """
         old_weights TEXT DEFAULT '{}',
         new_weights TEXT DEFAULT '{}',
         note TEXT DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS bt_experiment_periods (
+        id TEXT PRIMARY KEY,
+        weight_version TEXT DEFAULT '',
+        started_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        ended_at TEXT DEFAULT '',
+        weights TEXT DEFAULT '{}',
+        sample_count INTEGER DEFAULT 0
     );
     -- FTS5 (raw_text included to support full-text resume search)
     CREATE VIRTUAL TABLE IF NOT EXISTS candidates_fts USING fts5(
