@@ -43,6 +43,8 @@ ssh $SSH_OPTS "$SERVER" "
   tar xzf recruit-deploy-${TIMESTAMP}.tar.gz 2>/dev/null
   find . -type d -name __pycache__ -not -path '*/venv/*' -exec rm -rf {} + 2>/dev/null
   find . -name '*.pyc' -not -path '*/venv/*' -delete 2>/dev/null
+  echo "🗄️  Running DB migrations..."
+  python3 scripts/migrate_v7_3.py || echo "⚠️  Migration step exited with code $?"
   systemctl restart recruit-bot
   sleep 2
 "
