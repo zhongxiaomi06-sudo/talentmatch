@@ -22,6 +22,40 @@
 | 匹配引擎 | v7 UnifiedMatchEngine · 8维度 · 批量编码 · Bradley-Terry 反馈每小时自动学习 |
 | 后台任务 | 每5min聚合隐式信号 · 每30min健康日志 · 每小时BT反馈学习 |
 
+## 当前阻塞与下一步
+
+| 阻塞 | 状态 | 下一步 |
+|------|------|--------|
+| 飞书 App 审核 | `activate_status=2` 审核中 | 用户在飞书开放平台「安全设置」添加测试成员；等待 Feishu 批准 |
+| RDS MySQL 迁移 | 延后 | 当前 13K 候选人 SQLite 足够，200K+ 真实数据或 Bot 上线后再迁移 |
+| 真实候选人数据 | 部分完成 | `training/data/resume_corpus_*.jsonl` 已存在；TTC 路径需确认；可运行 `training/data_scraper.py` 拉 HuggingFace |
+
+### 数据补充命令
+
+```bash
+cd /Users/ashley/Documents/简历的工作信息/recruit-system
+source venv/bin/activate
+
+# 1. 导入 florex resume corpus（如 /tmp/resume_corpus/resume_data 已下载）
+python training/import_resume_corpus.py
+
+# 2. 拉 HuggingFace 公开数据集
+python training/data_scraper.py
+
+# 3. 导入本地 TTC 简历（路径需替换为实际位置）
+export TTC_DIR=/Users/ashley/Downloads/ttc
+python training/data_scraper.py
+
+# 4. 生成合成数据补充
+python training/data_collector.py
+```
+
+## 安全注意
+
+- `.env` 和数据库凭据不要提交；`.gitignore` 应排除 `.env*`
+- GitHub remote URL 已修复，不再包含 OAuth token
+- 旧 GitHub token 已标记轮换，请登录 GitHub Settings → Developer settings 删除并重建
+
 ---
 
 ## 飞书文档优先

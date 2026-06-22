@@ -175,6 +175,8 @@
     ];
     
     function shouldCapture(url) {
+        // Avoid recursively capturing our own backend requests.
+        if (url.includes('yorkteam.cn/api/')) return null;
         const platform = getPlatform();
         if (platform === 'TTC Sourcing') return false; // TTC走页面解析
         if (!platform) return null;
@@ -238,12 +240,19 @@
     // ====== 启动 ======
     // 监听页面变化，自动检测TTC候选人
     setInterval(checkForNewCandidates, 3000);
-    
-    // 页面变化时也检查
+
+    // 页面变化时也检查（document.body 在 document_start 可能尚未创建）
     const observer = new MutationObserver(() => {
         checkForNewCandidates();
     });
-    observer.observe(document.body, {childList: true, subtree: true, characterData: true});
-    
+    function startObserver() {
+        if (document.body) {
+            observer.observe(document.body, {childList: true, subtree: true, characterData: true});
+        } else {
+            setTimeout(startObserver, 100);
+        }
+    }
+    startObserver();
+
     console.log('[✅ 采集助手 v2.0] 已启动（自动识别TTC候选人 + 招聘网站拦截）');
 })();

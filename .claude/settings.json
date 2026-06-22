@@ -61,7 +61,10 @@
     "TALENTMATCH_SERVER": "47.110.93.137",
     "TALENTMATCH_DOMAIN": "yorkteam.cn",
     "TALENTMATCH_DEPLOY_PATH": "/opt/recruit-bot-v5",
-    "TALENTMATCH_SERVICE": "recruit-bot"
+    "TALENTMATCH_SERVICE": "recruit-bot",
+    "TALENTMATCH_SSH_KEY": "~/.ssh/id_ed25519",
+    "API_TIMEOUT_MS": "120000",
+    "CODEX_HOME": "/Users/ashley/.codex"
   },
   "maxThinkingTokens": 4000
 }
