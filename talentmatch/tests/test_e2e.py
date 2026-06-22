@@ -520,21 +520,17 @@ class TestSystemValidation(unittest.TestCase):
                            f"Test count {total} should exceed 150 (2x original)")
 
     def test_08_feishu_auth_works(self):
-        """FeishuClient can authenticate (checks if credentials are set)"""
+        """FeishuClient can authenticate (skipped if credentials are not set)"""
         from bot.feishu_client import FeishuClient
         import os
+        if not (os.environ.get("FEISHU_APP_ID") and os.environ.get("FEISHU_APP_SECRET")):
+            self.skipTest("FEISHU_APP_ID / FEISHU_APP_SECRET not configured")
         old_upload = os.environ.get("UPLOAD_DIR", "")
         os.environ["UPLOAD_DIR"] = "/tmp/recruit-bot-upload"
         client = FeishuClient()
         os.environ["UPLOAD_DIR"] = old_upload
-        # Just verify the client object is valid
         self.assertIsNotNone(client)
-        # Check if credentials are configured (not checking actual auth)
-        has_creds = bool(client.app_id and client.app_secret)
-        # This is informational, not a pass/fail
-        if not has_creds:
-            import warnings
-            warnings.warn("FEISHU_APP_ID / FEISHU_APP_SECRET not configured")
+        self.assertTrue(bool(client.app_id and client.app_secret))
 
     def test_09_llm_provider_chain_configured(self):
         """LLM provider chain is configured"""
