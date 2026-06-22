@@ -57,6 +57,64 @@ bash verify.sh
 
 ---
 
+## 多工具组合工作流（Claude Code + oh-my-openagent + Kimi Code Plan）
+
+| 工具 | 角色 | 主模型 | 什么时候用 |
+|------|------|--------|-----------|
+| **Claude Code** | 日常驾驶舱 + 执行器 | Kimi K2.7 (via Kimi Code Plan) | 改代码、跑测试、部署、验证、协调 |
+| **OpenCode + oh-my-openagent** | 重型分析 / 多学科 review | Kimi K2.6 / GPT-5.5 | 复杂设计、审计、跨文件重构、 adversarial review |
+| **Kimi Code Plan** | 模型能力层 | Kimi K2.7 / K2.6 / K2.5 | 为 Claude Code 和 oh-my-openagent 提供长上下文、强编码模型 |
+
+### 典型任务分工
+
+```
+日常小迭代          → Claude Code 单独完成
+复杂架构/设计       → Claude Code Plan Mode + OpenCode 并行深探
+代码审计            → OpenCode /audit  →  Claude Code 按结果修复
+批量修复            → Claude Code /fix 或手动循环
+上线发布            → Claude Code /ship 或手动 6 步流程
+保存/推送           → Claude Code /save 或手动 git commit + push
+线上白屏监控        → OpenCode /whitescreen → Claude Code 诊断修复
+```
+
+### 常用入口速查
+
+```bash
+# Claude Code（当前会话）
+/ship           # 一键测试→构建→部署→验证
+/save           # 提交 + push + memory 提醒
+/audit          # 调用 .agents/skills/source-command-audit
+/fix            # 审计 → 修复 → 验证循环
+/whitescreen    # 白屏监控
+
+# OpenCode（另一个终端）
+cd /Users/ashley/Documents/简历的工作信息
+opencode --agent metis "帮我分析 Bradley-Terry 反馈学习的边界情况"
+opencode --agent atlas "把这段代码重构为更清晰的结构"
+opencode --agent prometheus "review 这个 PR 的安全风险"
+```
+
+### 协作防冲突原则
+
+1. **同一文件不要双开同时改** — Claude Code 和 OpenCode 同时写一个文件会产生冲突。
+2. **Claude Code 负责落地** — OpenCode 做分析/设计/Review，Claude Code 负责最终 Apply。
+3. **改前 pull，改后 push** — 任何工具修改前先看 `git status`，改完后立即 commit，避免丢失。
+4. **统一分支** — TalentMatch 日常开发在 `stable-v7`；大版本实验走 `v8-stable` / `v8-tracking`。
+5. **不要重复开 Plan** — 复杂任务先在 Claude Code 里 `/enter-plan-mode`，确定方案后再让 OpenCode 做深探。
+
+### 配置检查清单
+
+- [ ] Claude Code `.claude/settings.json` 已配项目 hooks + env（TALENTMATCH_SERVER 等）
+- [ ] OpenCode `~/.config/opencode/opencode.json` 已启用 `oh-my-openagent`
+- [ ] oh-my-openagent `~/.config/opencode/oh-my-openagent.json` 已配置 agents + categories
+- [ ] Kimi Code Plan API 可用，Claude Code 实际调用 `kimi-for-coding/kimi-k2.7`
+- [ ] `lark-cli` 可访问飞书文档（bot 身份）
+- [ ] SSH key `~/.ssh/id_ed25519` 可登录 `47.110.93.137`
+- [ ] Python venv `talentmatch/venv` 可用，pytest 基线 **271 passed, 0 failed**
+- [ ] Node 可用，`frontend/react-app` 可 `npx vite build`
+
+---
+
 ## 停止条件（防死循环）
 - 测试: 271 passed, 0 failed → 可接受
 - 验证: verify.sh 输出 `6 passed, 0 failed` → 完成

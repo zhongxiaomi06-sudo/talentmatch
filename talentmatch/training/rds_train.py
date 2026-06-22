@@ -10,11 +10,8 @@ logger = logging.getLogger(__name__)
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# RDS 配置
-os.environ.setdefault("RDS_HOST", "rm-bp12ok9so2ma3i3j7.mysql.rds.aliyuncs.com")
-os.environ.setdefault("RDS_USER", "app_bot")
-os.environ.setdefault("RDS_PASSWORD", "yorkmia2026")
-os.environ.setdefault("RDS_DATABASE", "recruit_bot")
+# RDS 配置：从环境变量 / .env 读取，禁止硬编码密码
+# 运行前请确保已配置 RDS_HOST, RDS_USER, RDS_PASSWORD, RDS_DATABASE
 
 
 def load_from_rds(limit=60000):

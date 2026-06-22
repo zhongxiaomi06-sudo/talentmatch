@@ -202,13 +202,8 @@ class KnowledgeBaseBuilder:
         
         logger.info(f"JD 语料库已保存: {JD_OUTPUT} ({count:,} 条)")
 
-        # 尝试写入 RDS
+        # 尝试写入 RDS（配置须从环境变量 / .env 读取）
         try:
-            os.environ["RDS_HOST"] = "rm-bp12ok9so2ma3i3j7.mysql.rds.aliyuncs.com"
-            os.environ["RDS_USER"] = "app_bot"
-            os.environ["RDS_PASSWORD"] = "yorkmia2026"
-            os.environ["RDS_DATABASE"] = "recruit_bot"
-            
             from storage.aliyun_rds import AliyunRDS
             rds = AliyunRDS()
             conn = rds.connect()
@@ -310,11 +305,7 @@ class KnowledgeBaseBuilder:
             self.load_resume_data()
         
         try:
-            os.environ["RDS_HOST"] = "rm-bp12ok9so2ma3i3j7.mysql.rds.aliyuncs.com"
-            os.environ["RDS_USER"] = "app_bot"
-            os.environ["RDS_PASSWORD"] = "yorkmia2026"
-            os.environ["RDS_DATABASE"] = "recruit_bot"
-            
+            # RDS 配置须从环境变量 / .env 读取
             from storage.aliyun_rds import AliyunRDS
             rds = AliyunRDS()
             rds._type = "mysql"

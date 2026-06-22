@@ -83,3 +83,29 @@ lark-cli docs +fetch --api-version v2 --doc "<完整URL>" --doc-format markdown 
 ### 规则5：3次同错必换策略
 - 同一种修复方案连续失败 3 次 → 必须换完全不同的方法
 - 原因：反复试同样的方案 = 浪费用户时间
+
+---
+
+## 六、AI 工具组合规则（Claude Code + OpenCode + Kimi）
+
+### 规则6：Claude Code 是执行 owner
+- 最终改代码、跑测试、部署、验证，必须由 Claude Code 完成或确认
+- OpenCode 可以做分析/设计/审计，但不要把它的 patch 不经 review 直接 apply
+
+### 规则7：OpenCode 做重型脑力任务
+- 适合：复杂架构设计、跨文件重构方案、安全审计、性能分析、 adversarial review
+- 推荐 agent：`metis`（深度分析）、`oracle`（review）、`prometheus`（安全/风险）、`atlas`（重构）
+
+### 规则8：同一文件不要双开同时改
+- Claude Code 和 OpenCode 同时写同一个文件 = 冲突/覆盖
+- 协作顺序：OpenCode 输出方案 → Claude Code 审阅并落地
+
+### 规则9：所有工具共用同一分支和 baseline
+- 日常开发分支：`stable-v7`
+- 测试基线：**271 passed, 0 failed, 3 deselected**
+- 任何工具改完后都要跑同一套 pytest + verify.sh
+
+### 规则10：改完立即保存
+- 不要等所有工具都跑完再 commit
+- Claude Code 每完成一个可验证的改动 → `/save` 或手动 `git commit && git push origin stable-v7`
+- 防止多个 AI 会话并行时互相覆盖
