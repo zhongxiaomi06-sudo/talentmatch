@@ -1,4 +1,13 @@
-"""Storage layer: SQLite for business data + ChromaDB for vector search"""
+"""Storage layer: SQLite for business data + optional ChromaDB for vector search.
+
+.. security-note::
+    ChromaDB <= 1.5.9 is affected by CVE-2026-45829 (pre-auth code injection).
+    As of the last audit, no patched version is available on PyPI.  Mitigation:
+    1. Do not expose ChromaDB HTTP ports to untrusted networks.
+    2. Do not set ``trust_remote_code=True`` on ChromaDB endpoints.
+    3. SQLite + FTS5 remains the primary storage backend; ChromaDB is optional
+       and failures are swallowed gracefully.
+"""
 from __future__ import annotations
 import json
 import os

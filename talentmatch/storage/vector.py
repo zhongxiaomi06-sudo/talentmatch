@@ -1,4 +1,11 @@
-"""Vector search via ChromaDB — optional enhancement layer on top of SQLite"""
+"""Vector search via ChromaDB — optional enhancement layer on top of SQLite.
+
+.. security-note::
+    ChromaDB <= 1.5.9 is affected by CVE-2026-45829.  No patched release is
+    currently available.  Keep ChromaDB HTTP interfaces private and avoid
+    ``trust_remote_code=True``.  This module is optional; if ChromaDB is
+    unavailable, the system falls back to SQLite/FTS5 text search.
+"""
 from __future__ import annotations
 import os
 from typing import List, Optional
