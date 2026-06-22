@@ -39,5 +39,5 @@ uploads/
 *.bak[0-9]
 *.log
 *.log.[0-9]
-recruit-system/.env
+recruit-system/
 talentmatch/.env
