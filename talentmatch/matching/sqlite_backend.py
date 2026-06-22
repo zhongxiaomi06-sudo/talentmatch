@@ -8,161 +8,26 @@ from typing import List, Optional, Dict, Any
 from datetime import datetime
 from loguru import logger
 from .base import StorageBackend
+from storage.sqlite_common import SQLiteBackendBase, UNIFIED_SCHEMA, execute_script
 
 
-class SqliteBackend(StorageBackend):
+class SqliteBackend(StorageBackend, SQLiteBackendBase):
     """SQLite implementation — production-ready for single-server, WAL mode"""
 
     def __init__(self, db_path: Optional[str] = None):
-        self.db_path = db_path or "/opt/recruit-bot/data/sqlite/recruit.db"
-        os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
+        SQLiteBackendBase.__init__(self, db_path=db_path)
         self._init_db()
-
-    # ── Connection ──────────────────────────────────────
-
-    def _get_conn(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA foreign_keys=ON")
-        conn.execute("PRAGMA busy_timeout=5000")
-        return conn
 
     def _init_db(self):
         conn = self._get_conn()
-        conn.executescript("""
-            CREATE TABLE IF NOT EXISTS candidates (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL DEFAULT '',
-                email TEXT DEFAULT '',
-                phone TEXT DEFAULT '',
-                current_role TEXT DEFAULT '',
-                current_company TEXT DEFAULT '',
-                years_experience INTEGER DEFAULT 0,
-                skills TEXT DEFAULT '[]',
-                skills_classified TEXT DEFAULT '{}',
-                education TEXT DEFAULT '[]',
-                work_experience TEXT DEFAULT '[]',
-                projects TEXT DEFAULT '[]',
-                summary TEXT DEFAULT '',
-                highlights TEXT DEFAULT '[]',
-                career_stability TEXT DEFAULT '',
-                tech_depth TEXT DEFAULT '',
-                industry_tags TEXT DEFAULT '[]',
-                role_level TEXT DEFAULT '',
-                ats_score REAL DEFAULT 0.0,
-                salary_current TEXT DEFAULT '',
-                salary_expected TEXT DEFAULT '',
-                source_file TEXT DEFAULT '',
-                raw_text TEXT DEFAULT '',
-                owner_id TEXT DEFAULT '',
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS jobs (
-                id TEXT PRIMARY KEY,
-                title TEXT NOT NULL DEFAULT '',
-                company TEXT DEFAULT '',
-                department TEXT DEFAULT '',
-                location TEXT DEFAULT '',
-                employment_type TEXT DEFAULT '',
-                description TEXT DEFAULT '',
-                required_skills TEXT DEFAULT '[]',
-                preferred_skills TEXT DEFAULT '[]',
-                min_years_experience INTEGER DEFAULT 0,
-                max_years_experience INTEGER,
-                education TEXT DEFAULT '',
-                salary_range TEXT DEFAULT '',
-                industry TEXT DEFAULT '',
-                urgency TEXT DEFAULT '中',
-                status TEXT DEFAULT 'active',
-                owner_id TEXT DEFAULT '',
-                source_url TEXT DEFAULT '',
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS matches (
-                id TEXT PRIMARY KEY,
-                job_id TEXT DEFAULT '',
-                candidate_id TEXT DEFAULT '',
-                overall_score REAL DEFAULT 0.0,
-                skill_score REAL DEFAULT 0.0,
-                experience_score REAL DEFAULT 0.0,
-                education_score REAL DEFAULT 0.0,
-                project_score REAL DEFAULT 0.0,
-                signal_score REAL DEFAULT 0.0,
-                matched_skills TEXT DEFAULT '[]',
-                missing_skills TEXT DEFAULT '[]',
-                strengths TEXT DEFAULT '[]',
-                gaps TEXT DEFAULT '[]',
-                reasoning TEXT DEFAULT '',
-                recommendation TEXT DEFAULT '',
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS feedback (
-                id TEXT PRIMARY KEY,
-                entity_type TEXT DEFAULT '',
-                entity_id TEXT DEFAULT '',
-                feedback_type TEXT DEFAULT '',
-                feedback_text TEXT DEFAULT '',
-                reason_tags TEXT DEFAULT '[]',
-                user_id TEXT DEFAULT '',
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS interview_plans (
-                id TEXT PRIMARY KEY,
-                candidate_id TEXT DEFAULT '',
-                candidate_name TEXT DEFAULT '',
-                job_id TEXT DEFAULT '',
-                job_title TEXT DEFAULT '',
-                status TEXT DEFAULT 'pending',
-                interviewer TEXT DEFAULT '',
-                interview_date TEXT DEFAULT '',
-                notes TEXT DEFAULT '',
-                feedback TEXT DEFAULT '',
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-            CREATE TABLE IF NOT EXISTS tracking (
-                id TEXT PRIMARY KEY,
-                entity_type TEXT DEFAULT '',
-                entity_id TEXT DEFAULT '',
-                event_type TEXT DEFAULT '',
-                user_id TEXT DEFAULT '',
-                detail TEXT DEFAULT '{}',
-                duration_seconds REAL DEFAULT 0.0,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-            -- FTS5
-            CREATE VIRTUAL TABLE IF NOT EXISTS candidates_fts USING fts5(
-                name, current_role, current_company, skills, summary, raw_text, content='candidates', content_rowid='rowid'
-            );
-            -- Indexes
-            CREATE INDEX IF NOT EXISTS idx_candidates_name ON candidates(name);
-            CREATE INDEX IF NOT EXISTS idx_candidates_company ON candidates(current_company);
-            CREATE INDEX IF NOT EXISTS idx_candidates_created ON candidates(created_at);
-            CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
-            CREATE INDEX IF NOT EXISTS idx_jobs_created ON jobs(created_at);
-            CREATE INDEX IF NOT EXISTS idx_matches_job ON matches(job_id);
-            CREATE INDEX IF NOT EXISTS idx_matches_candidate ON matches(candidate_id);
-            CREATE INDEX IF NOT EXISTS idx_tracking_event ON tracking(entity_type, entity_id);
-        """)
-        conn.commit()
+        execute_script(conn, UNIFIED_SCHEMA)
         conn.close()
         logger.info(f"SQLite backend ready: {self.db_path}")
 
     # ── Row helper ──
 
-    @staticmethod
-    def _row_to_dict(row: sqlite3.Row) -> dict:
-        d = dict(row)
-        for key, val in d.items():
-            if isinstance(val, str) and val.startswith(("[", "{")):
-                try:
-                    d[key] = json.loads(val)
-                except (json.JSONDecodeError, ValueError):
-                    pass
-        return d
+    def _row_to_dict(self, row: sqlite3.Row) -> dict:
+        return SQLiteBackendBase._row_to_dict(self, row)
 
     # ══════════════════════════════════════════════════════
     # Candidates
@@ -208,56 +73,57 @@ class SqliteBackend(StorageBackend):
         else:
             data.setdefault("created_at", datetime.now().isoformat())
             data.setdefault("source", "web")  # ensure no empty source
-        
-        # ── 自动行业分类 ──
-        if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
-            try:
-                from matching.industry_classifier import enrich_with_llm
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                tags = enrich_with_llm(
-                    current_company=data.get("current_company", ""),
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                    summary=data.get("summary", ""),
-                )
-                if tags:
-                    data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
-            except ImportError:
-                pass  # classifier not available
-        
-        # ── Baseline ATS score ──
-        if not data.get("ats_score") or data["ats_score"] == 0:
-            try:
-                from matching.baseline_scorer import compute_baseline_score
-                baseline = compute_baseline_score(data)
-                if baseline > 0:
-                    data["ats_score"] = baseline
-            except ImportError:
-                pass  # scorer not available
-        
-        # ── Auto role classification ──
-        if not data.get("role_type") or data["role_type"] in ("", "未分类"):
-            try:
-                from matching.role_classifier import classify_role
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                role_type = classify_role(
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                )
-                if role_type and role_type != "其他":
-                    data["role_type"] = role_type
-            except ImportError:
-                pass  # classifier not available
+
+            # ── 自动行业分类 ──
+            if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
+                try:
+                    from matching.industry_classifier import enrich_with_llm
+                    skills_raw = data.get("skills", "[]")
+                    if isinstance(skills_raw, str):
+                        import json as _json
+                        skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
+                    else:
+                        skills = skills_raw or []
+                    tags = enrich_with_llm(
+                        current_company=data.get("current_company", ""),
+                        current_role=data.get("current_role", ""),
+                        skills=skills,
+                        summary=data.get("summary", ""),
+                    )
+                    if tags:
+                        data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
+                except ImportError:
+                    pass  # classifier not available
+
+            # ── Baseline ATS score ──
+            if not data.get("ats_score") or data["ats_score"] == 0:
+                try:
+                    from matching.baseline_scorer import compute_baseline_score
+                    baseline = compute_baseline_score(data)
+                    if baseline > 0:
+                        data["ats_score"] = baseline
+                except ImportError:
+                    pass  # scorer not available
+
+            # ── Auto role classification ──
+            if not data.get("role_type") or data["role_type"] in ("", "未分类"):
+                try:
+                    from matching.role_classifier import classify_role
+                    skills_raw = data.get("skills", "[]")
+                    if isinstance(skills_raw, str):
+                        import json as _json
+                        skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
+                    else:
+                        skills = skills_raw or []
+                    role_type = classify_role(
+                        current_role=data.get("current_role", ""),
+                        skills=skills,
+                    )
+                    if role_type and role_type != "其他":
+                        data["role_type"] = role_type
+                except ImportError:
+                    pass  # classifier not available
+
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO candidates ({cols}) VALUES ({placeholders})", list(data.values()))
@@ -281,10 +147,11 @@ class SqliteBackend(StorageBackend):
 
     def search_candidates(self, query: str, limit: int = 10) -> List[dict]:
         """Unified search: FTS5 first, fallback to LIKE"""
-        try:
+        # Try FTS5
+        fts_query = " OR ".join(f'"{w}"' for w in query.split() if w.strip())
+        if fts_query:
             conn = self._get_conn()
-            fts_query = " OR ".join(f'"{w}"' for w in query.split() if w.strip())
-            if fts_query:
+            try:
                 rows = conn.execute(
                     """SELECT c.* FROM candidates_fts f
                        JOIN candidates c ON c.rowid = f.rowid
@@ -293,12 +160,16 @@ class SqliteBackend(StorageBackend):
                     (fts_query, limit)
                 ).fetchall()
                 if rows:
+                    result = [self._row_to_dict(r) for r in rows]
                     conn.close()
-                    return [self._row_to_dict(r) for r in rows]
-        except Exception:
-            pass
+                    return result
+            except Exception:
+                pass
+            finally:
+                conn.close()
 
         # fallback to LIKE
+        conn = self._get_conn()
         like = f"%{query}%"
         rows = conn.execute(
             """SELECT * FROM candidates
@@ -354,11 +225,12 @@ class SqliteBackend(StorageBackend):
                 data[field] = json.dumps(data[field], ensure_ascii=False)
 
         valid_cols = {
-            "id", "title", "company", "department", "location", "employment_type",
+            "id", "title", "company", "company_tier", "department", "location", "employment_type",
             "description", "required_skills", "preferred_skills",
             "min_years_experience", "max_years_experience", "education",
-            "salary_range", "industry", "urgency", "status",
-            "owner_id", "source_url", "created_at", "updated_at",
+            "salary_range", "industry", "urgency", "priority_level", "status",
+            "owner_id", "source_url", "source", "key_selling_points", "hidden_requirements", "raw_text",
+            "created_at", "updated_at",
         }
         data = {k: v for k, v in data.items() if k in valid_cols}
 
@@ -370,57 +242,6 @@ class SqliteBackend(StorageBackend):
             conn.execute(f"UPDATE jobs SET {sets} WHERE id=?", vals + [jid])
         else:
             data.setdefault("created_at", datetime.now().isoformat())
-            data.setdefault("source", "web")  # ensure no empty source
-        
-        # ── 自动行业分类 ──
-        if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
-            try:
-                from matching.industry_classifier import enrich_with_llm
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                tags = enrich_with_llm(
-                    current_company=data.get("current_company", ""),
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                    summary=data.get("summary", ""),
-                )
-                if tags:
-                    data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
-            except ImportError:
-                pass  # classifier not available
-        
-        # ── Baseline ATS score ──
-        if not data.get("ats_score") or data["ats_score"] == 0:
-            try:
-                from matching.baseline_scorer import compute_baseline_score
-                baseline = compute_baseline_score(data)
-                if baseline > 0:
-                    data["ats_score"] = baseline
-            except ImportError:
-                pass  # scorer not available
-        
-        # ── Auto role classification ──
-        if not data.get("role_type") or data["role_type"] in ("", "未分类"):
-            try:
-                from matching.role_classifier import classify_role
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                role_type = classify_role(
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                )
-                if role_type and role_type != "其他":
-                    data["role_type"] = role_type
-            except ImportError:
-                pass  # classifier not available
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO jobs ({cols}) VALUES ({placeholders})", list(data.values()))
@@ -572,57 +393,6 @@ class SqliteBackend(StorageBackend):
             conn.execute(f"UPDATE interview_plans SET {sets} WHERE id=?", vals + [iid])
         else:
             data.setdefault("created_at", datetime.now().isoformat())
-            data.setdefault("source", "web")  # ensure no empty source
-        
-        # ── 自动行业分类 ──
-        if not data.get("industry_tags") or data["industry_tags"] in ("[]", "", "未分类"):
-            try:
-                from matching.industry_classifier import enrich_with_llm
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                tags = enrich_with_llm(
-                    current_company=data.get("current_company", ""),
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                    summary=data.get("summary", ""),
-                )
-                if tags:
-                    data["industry_tags"] = json.dumps(tags, ensure_ascii=False)
-            except ImportError:
-                pass  # classifier not available
-        
-        # ── Baseline ATS score ──
-        if not data.get("ats_score") or data["ats_score"] == 0:
-            try:
-                from matching.baseline_scorer import compute_baseline_score
-                baseline = compute_baseline_score(data)
-                if baseline > 0:
-                    data["ats_score"] = baseline
-            except ImportError:
-                pass  # scorer not available
-        
-        # ── Auto role classification ──
-        if not data.get("role_type") or data["role_type"] in ("", "未分类"):
-            try:
-                from matching.role_classifier import classify_role
-                skills_raw = data.get("skills", "[]")
-                if isinstance(skills_raw, str):
-                    import json as _json
-                    skills = _json.loads(skills_raw) if skills_raw.startswith("[") else []
-                else:
-                    skills = skills_raw or []
-                role_type = classify_role(
-                    current_role=data.get("current_role", ""),
-                    skills=skills,
-                )
-                if role_type and role_type != "其他":
-                    data["role_type"] = role_type
-            except ImportError:
-                pass  # classifier not available
             cols = ", ".join(data.keys())
             placeholders = ", ".join("?" for _ in data)
             conn.execute(f"INSERT INTO interview_plans ({cols}) VALUES ({placeholders})", list(data.values()))

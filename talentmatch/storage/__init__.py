@@ -6,6 +6,9 @@ from loguru import logger
 from .base import StorageBackend
 from .sqlite_backend import SqliteBackend
 
+from .sqlite_common import row_to_dict
+
+
 _backend: Optional[StorageBackend] = None
 
 
@@ -23,4 +26,4 @@ def get_storage() -> StorageBackend:
     return _backend
 
 
-__all__ = ["StorageBackend", "SqliteBackend", "init_storage", "get_storage"]
+__all__ = ["StorageBackend", "SqliteBackend", "init_storage", "get_storage", "row_to_dict"]

@@ -9,8 +9,17 @@ from datetime import datetime
 from loguru import logger
 
 
+from storage.sqlite_common import get_sqlite_connection, UNIFIED_SCHEMA
+
+
 class Storage:
-    """Unified storage with SQLite + ChromaDB"""
+    """Unified storage with SQLite + ChromaDB
+
+    .. deprecated::
+        This class is retained for backward compatibility with tests and older
+        pipelines. New code should use ``storage.init_storage()`` or
+        ``storage.sqlite_backend.SqliteBackend`` directly.
+    """
 
     def __init__(self, db_path: Optional[str] = None, chroma_host: str = "",
                  chroma_port: int = 0, embedding_fn=None, disable_vector: bool = False):
@@ -26,106 +35,14 @@ class Storage:
     # ── SQLite ──────────────────────────────────────
 
     def _get_conn(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL")
-        conn.execute("PRAGMA busy_timeout=30000")
-        conn.execute("PRAGMA foreign_keys=ON")
-        return conn
+        return get_sqlite_connection(self.db_path)
 
     def _init_db(self):
         conn = self._get_conn()
+        # Core schema shared with all active backends
+        conn.executescript(UNIFIED_SCHEMA)
+        # Legacy/additional tables specific to this backend
         conn.executescript("""
-            CREATE TABLE IF NOT EXISTS candidates (
-                id TEXT PRIMARY KEY,
-                name TEXT NOT NULL DEFAULT '',
-                email TEXT DEFAULT '',
-                phone TEXT DEFAULT '',
-                current_role TEXT DEFAULT '',
-                current_company TEXT DEFAULT '',
-                years_experience INTEGER DEFAULT 0,
-                skills TEXT DEFAULT '[]',
-                skills_classified TEXT DEFAULT '{}',
-                education TEXT DEFAULT '[]',
-                work_experience TEXT DEFAULT '[]',
-                projects TEXT DEFAULT '[]',
-                summary TEXT DEFAULT '',
-                highlights TEXT DEFAULT '[]',
-                career_stability TEXT DEFAULT '',
-                tech_depth TEXT DEFAULT '',
-                industry_tags TEXT DEFAULT '[]',
-                role_level TEXT DEFAULT '',
-                ats_score REAL DEFAULT 0.0,
-                salary_current TEXT DEFAULT '',
-                salary_expected TEXT DEFAULT '',
-                source_file TEXT DEFAULT '',
-                raw_text TEXT DEFAULT '',
-                owner_id TEXT DEFAULT '',
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-
-            CREATE TABLE IF NOT EXISTS jobs (
-                id TEXT PRIMARY KEY,
-                title TEXT NOT NULL DEFAULT '',
-                company TEXT DEFAULT '',
-                department TEXT DEFAULT '',
-                location TEXT DEFAULT '',
-                employment_type TEXT DEFAULT '',
-                description TEXT DEFAULT '',
-                required_skills TEXT DEFAULT '[]',
-                preferred_skills TEXT DEFAULT '[]',
-                min_years_experience INTEGER DEFAULT 0,
-                max_years_experience INTEGER,
-                education TEXT DEFAULT '',
-                salary_range TEXT DEFAULT '',
-                company_tier TEXT DEFAULT '',
-                industry TEXT DEFAULT '',
-                urgency TEXT DEFAULT '',
-                priority_level TEXT DEFAULT '',
-                key_selling_points TEXT DEFAULT '[]',
-                hidden_requirements TEXT DEFAULT '[]',
-                raw_text TEXT DEFAULT '',
-                source TEXT DEFAULT '',
-                status TEXT DEFAULT 'active',
-                owner_id TEXT DEFAULT '',
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-
-            CREATE TABLE IF NOT EXISTS matches (
-                id TEXT PRIMARY KEY,
-                candidate_id TEXT NOT NULL,
-                job_id TEXT NOT NULL,
-                overall_score REAL DEFAULT 0.0,
-                skill_score REAL DEFAULT 0.0,
-                experience_score REAL DEFAULT 0.0,
-                education_score REAL DEFAULT 0.0,
-                project_score REAL DEFAULT 0.0,
-                signal_score REAL DEFAULT 0.0,
-                matched_skills TEXT DEFAULT '[]',
-                missing_skills TEXT DEFAULT '[]',
-                strengths TEXT DEFAULT '[]',
-                gaps TEXT DEFAULT '[]',
-                reasoning TEXT DEFAULT '',
-                recommendation TEXT DEFAULT '',
-                feedback TEXT DEFAULT '',
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (candidate_id) REFERENCES candidates(id),
-                FOREIGN KEY (job_id) REFERENCES jobs(id)
-            );
-
-            CREATE TABLE IF NOT EXISTS feedback (
-                id TEXT PRIMARY KEY,
-                entity_type TEXT NOT NULL,
-                entity_id TEXT NOT NULL,
-                feedback_type TEXT NOT NULL,
-                feedback_text TEXT DEFAULT '',
-                reason_tags TEXT DEFAULT '[]',
-                user_id TEXT DEFAULT '',
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            );
-
             CREATE TABLE IF NOT EXISTS interviews (
                 id TEXT PRIMARY KEY,
                 candidate_id TEXT NOT NULL DEFAULT '',
@@ -138,16 +55,8 @@ class Storage:
                 status TEXT DEFAULT 'pending',
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP
             );
-
             CREATE INDEX IF NOT EXISTS idx_interviews_candidate ON interviews(candidate_id);
             CREATE INDEX IF NOT EXISTS idx_interviews_job ON interviews(job_id);
-
-            CREATE INDEX IF NOT EXISTS idx_candidates_name ON candidates(name);
-            CREATE INDEX IF NOT EXISTS idx_candidates_company ON candidates(current_company);
-            CREATE INDEX IF NOT EXISTS idx_jobs_title ON jobs(title);
-            CREATE INDEX IF NOT EXISTS idx_jobs_company ON jobs(company);
-            CREATE INDEX IF NOT EXISTS idx_matches_candidate ON matches(candidate_id);
-            CREATE INDEX IF NOT EXISTS idx_matches_job ON matches(job_id);
             CREATE INDEX IF NOT EXISTS idx_matches_score ON matches(overall_score);
         """)
         conn.commit()
@@ -155,16 +64,9 @@ class Storage:
         for col in ["candidate_name", "job_title", "company"]:
             try:
                 conn.execute(f"ALTER TABLE matches ADD COLUMN {col} TEXT DEFAULT ''")
-            except Exception:
+            except sqlite3.OperationalError:
                 pass
         conn.commit()
-        # Migration: add reason_tags to feedback table
-        try:
-            conn.execute("ALTER TABLE feedback ADD COLUMN reason_tags TEXT DEFAULT '[]'")
-        except Exception:
-            pass
-        conn.commit()
-
         conn.close()
         logger.info("SQLite tables initialized")
 
@@ -346,9 +248,15 @@ class Storage:
             if isinstance(data.get(field), (list, dict)):
                 data[field] = json.dumps(data[field], ensure_ascii=False)
         conn = self._get_conn()
-        cols = ", ".join(data.keys())
-        placeholders = ", ".join("?" for _ in data)
-        conn.execute(f"INSERT OR REPLACE INTO matches ({cols}) VALUES ({placeholders})", list(data.values()))
+        existing = conn.execute("SELECT id FROM matches WHERE id=?", (mid,)).fetchone()
+        if existing:
+            sets = ", ".join(f"{k}=?" for k in data if k != "id")
+            vals = [data[k] for k in data if k != "id"]
+            conn.execute(f"UPDATE matches SET {sets} WHERE id=?", vals + [mid])
+        else:
+            cols = ", ".join(data.keys())
+            placeholders = ", ".join("?" for _ in data)
+            conn.execute(f"INSERT INTO matches ({cols}) VALUES ({placeholders})", list(data.values()))
         conn.commit()
         conn.close()
         return mid
@@ -718,11 +626,6 @@ class Storage:
 
     @staticmethod
     def _row_to_dict(row: sqlite3.Row) -> dict:
-        d = dict(row)
-        for key, val in d.items():
-            if isinstance(val, str) and val.startswith(("[", "{")):
-                try:
-                    d[key] = json.loads(val)
-                except (json.JSONDecodeError, ValueError):
-                    pass
+        from . import row_to_dict
+        return row_to_dict(row)
         return d
