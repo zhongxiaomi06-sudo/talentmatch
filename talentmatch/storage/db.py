@@ -1,12 +1,8 @@
-"""Storage layer: SQLite for business data + optional ChromaDB for vector search.
+"""Storage layer: SQLite for business data + FTS5 text search.
 
-.. security-note::
-    ChromaDB <= 1.5.9 is affected by CVE-2026-45829 (pre-auth code injection).
-    As of the last audit, no patched version is available on PyPI.  Mitigation:
-    1. Do not expose ChromaDB HTTP ports to untrusted networks.
-    2. Do not set ``trust_remote_code=True`` on ChromaDB endpoints.
-    3. SQLite + FTS5 remains the primary storage backend; ChromaDB is optional
-       and failures are swallowed gracefully.
+ChromaDB has been removed due to CVE-2026-45829 (no patched release available).
+Vector/semantic search is replaced by SQLite FTS5 full-text indexes on the
+``candidates`` and ``jobs`` tables.
 """
 from __future__ import annotations
 import json
@@ -22,7 +18,7 @@ from storage.sqlite_common import get_sqlite_connection, UNIFIED_SCHEMA
 
 
 class Storage:
-    """Unified storage with SQLite + ChromaDB
+    """Unified storage backed by SQLite + FTS5.
 
     .. deprecated::
         This class is retained for backward compatibility with tests and older
@@ -32,14 +28,10 @@ class Storage:
 
     def __init__(self, db_path: Optional[str] = None, chroma_host: str = "",
                  chroma_port: int = 0, embedding_fn=None, disable_vector: bool = False):
+        # ChromaDB args are kept for backward compatibility but ignored.
         self.db_path = db_path or os.environ.get("DB_PATH", "/opt/recruit-bot-v5/data/sqlite/recruit.db")
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         self._init_db()
-        self.chroma_host = chroma_host
-        self.chroma_port = chroma_port
-        self._chroma_client = None
-        self._embedding_fn = embedding_fn
-        self._use_server = bool(chroma_host and chroma_port)
 
     # ── SQLite ──────────────────────────────────────
 
@@ -120,7 +112,6 @@ class Storage:
         conn.commit()
         conn.close()
 
-        self._upsert_candidate_vector(cid, data)
         return cid
 
     def get_candidate(self, candidate_id: str) -> Optional[dict]:
@@ -210,7 +201,6 @@ class Storage:
         conn.commit()
         conn.close()
 
-        self._upsert_job_vector(jid, data)
         return jid
 
     def get_job(self, job_id: str) -> Optional[dict]:
@@ -372,12 +362,6 @@ class Storage:
         conn.execute("DELETE FROM candidates WHERE id=?", (candidate_id,))
         conn.commit()
         conn.close()
-        try:
-            client = self._get_chroma()
-            collection = client.get_or_create_collection("candidates")
-            collection.delete(ids=[candidate_id])
-        except Exception:
-            pass
         return True
 
     def delete_job(self, job_id: str) -> bool:
@@ -387,12 +371,6 @@ class Storage:
         conn.execute("DELETE FROM jobs WHERE id=?", (job_id,))
         conn.commit()
         conn.close()
-        try:
-            client = self._get_chroma()
-            collection = client.get_or_create_collection("jobs")
-            collection.delete(ids=[job_id])
-        except Exception:
-            pass
         return True
 
     # ── Interview Plans (v6) ──────────────────────────────────────
@@ -526,109 +504,43 @@ class Storage:
         conn.close()
         return [self._row_to_dict(r) for r in rows]
 
-    # ── Vector search (embedded ChromaDB) ──────────────────────────────────────
-
-    def _get_chroma(self):
-        if self._chroma_client is None:
-            try:
-                import chromadb
-                if self._use_server:
-                    self._chroma_client = chromadb.HttpClient(
-                        host=self.chroma_host, port=self.chroma_port
-                    )
-                    logger.info(f"ChromaDB server mode: {self.chroma_host}:{self.chroma_port}")
-                else:
-                    # Embedded mode - persistent local storage
-                    persist_dir = os.environ.get("CHROMA_PERSIST_DIR", 
-                        os.path.join(os.path.dirname(self.db_path), "..", "chromadb"))
-                    os.makedirs(persist_dir, exist_ok=True)
-                    self._chroma_client = chromadb.PersistentClient(path=persist_dir)
-                    logger.info(f"ChromaDB embedded mode: {persist_dir}")
-            except Exception as e:
-                logger.warning(f"ChromaDB init failed: {e}, using in-memory")
-                import chromadb
-                self._chroma_client = chromadb.Client()
-        return self._chroma_client
-
-    def _upsert_candidate_vector(self, cid: str, data: dict):
-        try:
-            client = self._get_chroma()
-            collection = client.get_or_create_collection("candidates")
-            name = data.get("name", "")
-            role = data.get("current_role", "")
-            company = data.get("current_company", "")
-            skills = data.get("skills", "")
-            summary = data.get("summary", "")
-            text = f"{name} {role} {company} {skills} {summary}"
-            if isinstance(text, str) and len(text.strip()) > 5:
-                collection.upsert(
-                    ids=[cid],
-                    documents=[text],
-                    metadatas=[{"name": name, "role": role}]
-                )
-        except Exception as e:
-            logger.warning(f"ChromaDB upsert candidate failed: {e}")
-
-    def _upsert_job_vector(self, jid: str, data: dict):
-        try:
-            client = self._get_chroma()
-            collection = client.get_or_create_collection("jobs")
-            title = data.get("title", "")
-            company = data.get("company", "")
-            skills = data.get("required_skills", "")
-            desc = data.get("description", "")
-            text = f"{title} {company} {skills} {desc}"
-            if isinstance(text, str) and len(text.strip()) > 5:
-                collection.upsert(
-                    ids=[jid],
-                    documents=[text],
-                    metadatas=[{"title": title, "company": company}]
-                )
-        except Exception as e:
-            logger.warning(f"ChromaDB upsert job failed: {e}")
+    # ── Semantic search (SQLite FTS5) ──────────────────────────────────────
 
     def search_candidates_vector(self, query: str, limit: int = 10) -> List[dict]:
-        try:
-            client = self._get_chroma()
-            collection = client.get_or_create_collection("candidates")
-            # Check if collection has data
-            count = collection.count()
-            if count == 0:
-                logger.info("ChromaDB candidates collection empty, using text search")
-                return self.search_candidates_text(query, limit)
-            results = collection.query(query_texts=[query], n_results=min(limit, count))
-            ids = results.get("ids", [[]])[0]
-            distances = results.get("distances", [[]])[0]
-            candidates = []
-            for cid, dist in zip(ids, distances):
-                c = self.get_candidate(cid)
-                if c:
-                    c["_relevance"] = round(1 - dist, 3)
-                    candidates.append(c)
-            return candidates
-        except Exception as e:
-            logger.warning(f"Vector search failed, falling back to text: {e}")
-            return self.search_candidates_text(query, limit)
+        """Candidate semantic search backed by SQLite FTS5.
+
+        Previously used ChromaDB; removed due to CVE-2026-45829.
+        """
+        return self.search_candidates_fts(query, limit)
 
     def search_jobs_vector(self, query: str, limit: int = 10) -> List[dict]:
+        """Job semantic search backed by SQLite FTS5.
+
+        Previously used ChromaDB; removed due to CVE-2026-45829.
+        """
+        return self.search_jobs_fts(query, limit)
+
+    def search_jobs_fts(self, query: str, limit: int = 10) -> List[dict]:
+        """FTS5 full-text search over jobs."""
         try:
-            client = self._get_chroma()
-            collection = client.get_or_create_collection("jobs")
-            count = collection.count()
-            if count == 0:
+            conn = self._get_conn()
+            fts_query = ' OR '.join(f'"{w}"' for w in query.split() if w.strip())
+            if not fts_query:
                 return self.search_jobs_text(query, limit)
-            results = collection.query(query_texts=[query], n_results=min(limit, count))
-            ids = results.get("ids", [[]])[0]
-            distances = results.get("distances", [[]])[0]
-            jobs = []
-            for jid, dist in zip(ids, distances):
-                j = self.get_job(jid)
-                if j:
-                    j["_relevance"] = round(1 - dist, 3)
-                    jobs.append(j)
-            return jobs
+            rows = conn.execute(
+                """SELECT j.* FROM jobs_fts f
+                   JOIN jobs j ON j.rowid = f.rowid
+                   WHERE jobs_fts MATCH ?
+                   ORDER BY rank LIMIT ?""",
+                (fts_query, limit)
+            ).fetchall()
+            conn.close()
+            result = [self._row_to_dict(r) for r in rows]
+            if result:
+                return result
+            return self.search_jobs_text(query, limit)
         except Exception as e:
-            logger.warning(f"Job vector search failed: {e}")
+            logger.warning(f"Job FTS search failed, fallback to text: {e}")
             return self.search_jobs_text(query, limit)
 
     # ── Helpers ──────────────────────────────────────

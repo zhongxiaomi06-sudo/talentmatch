@@ -44,7 +44,8 @@ ssh $SSH_OPTS "$SERVER" "
   find . -type d -name __pycache__ -not -path '*/venv/*' -exec rm -rf {} + 2>/dev/null
   find . -name '*.pyc' -not -path '*/venv/*' -delete 2>/dev/null
   echo "🗄️  Running DB migrations..."
-  python3 scripts/migrate_v7_3.py || echo "⚠️  Migration step exited with code $?"
+  python3 scripts/migrate_v7_3.py || echo "⚠️  migrate_v7_3 exited with code $?"
+  python3 scripts/migrate_v7_4.py || echo "⚠️  migrate_v7_4 exited with code $?"
   systemctl restart recruit-bot
   sleep 2
 "

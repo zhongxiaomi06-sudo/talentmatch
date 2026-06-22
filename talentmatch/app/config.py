@@ -17,11 +17,8 @@ class Settings:
     FEISHU_APP_ID: str = os.getenv("FEISHU_APP_ID", "")
     FEISHU_APP_SECRET: str = os.getenv("FEISHU_APP_SECRET", "")
 
-    # Storage
+    # Storage (SQLite only — ChromaDB removed due to CVE-2026-45829)
     DB_PATH: str = os.getenv("DB_PATH", os.environ.get("DEPLOY_PATH", "/opt/talentmatch") + "/data/sqlite/recruit.db")
-    CHROMA_PERSIST_DIR: str = os.getenv("CHROMA_PERSIST_DIR", os.environ.get("DEPLOY_PATH", "/opt/talentmatch") + "/data/chroma")
-    CHROMA_HOST: str = os.getenv("CHROMA_HOST", "")
-    CHROMA_PORT: int = int(os.getenv("CHROMA_PORT", "0"))
 
     # Paths
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", os.environ.get("DEPLOY_PATH", "/opt/talentmatch") + "/data/uploads")
