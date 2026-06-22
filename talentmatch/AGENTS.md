@@ -1,40 +1,31 @@
 # TalentMatch · AI 开发强制规则
 
-> **本地 workspace 唯一路径**: `/Users/ashley/Documents/简历的工作信息/talentmatch/`
-> **服务器**: `root@47.110.93.137` (yorkteam.cn)，路径 `/opt/recruit-bot-v5/`
+> **本地 workspace 唯一路径**: `/Users/ashley/Documents/简历的工作信息/talentmatch/`  
+> **服务器**: `root@47.110.93.137` (yorkteam.cn)，路径 `/opt/recruit-bot-v5/`  
 > **SSH key**: `~/.ssh/id_ed25519`
 
 ---
 
-## 一、飞书文档优先
+## 一、权威文档索引
+
+为避免重复，以下信息请优先查阅对应文件：
+
+| 文件 | 内容 |
+|------|------|
+| `CLAUDE.md` | 当前状态、工作流、停止条件、冲突管理、关键注意 |
+| `工程档案_v7.md` | 详细审计历史与架构档案 |
+| `子系统问题清单_2026-06-22.md` | 问题追踪与修复进度 |
+| `talentmatch/docs/NAMING.md` | 部署命名规范 |
+
+---
+
+## 二、飞书文档优先
 
 **任何 `feishu.cn/wiki/*` 或 `feishu.cn/docx/*` 链接，必须优先用 bot 身份读取：**
 ```bash
 lark-cli docs +fetch --api-version v2 --doc "<完整URL>" --doc-format markdown --as bot
 ```
 若 bot 返回权限错误，再 fallback 到 `--as user`。
-
----
-
-## 二、改代码后必做（按顺序，不可跳过）
-
-```bash
-# 1. 测试
-cd /Users/ashley/Documents/简历的工作信息/talentmatch
-source venv/bin/activate
-python -m pytest tests/ --ignore=tests/test_ttc_pipeline.py -k "not TTC" --tb=line -q
-
-# 2. 构建前端（如果改了前端文件）
-cd frontend/react-app && npx vite build && cd ../..
-
-# 3. 部署到服务器
-bash deploy.sh
-
-# 4. 验证（测试+健康+前端列检查）
-bash verify.sh
-```
-
-**测试不过就先修测试。验证不过就先修部署。不可跳过任何步骤。**
 
 ---
 
@@ -51,43 +42,44 @@ bash verify.sh
 
 ---
 
-## 四、冲突管理（铁律）
-
-部署前必须运行冲突检测：
-```bash
-bash conflict-check.sh
-```
-
-**如果服务器和本地不一致 → 以服务器为准**（有人在服务器上直接改了）：
-```bash
-rsync -avz -e "ssh -i ~/.ssh/id_ed25519" \
-  root@47.110.93.137:/opt/recruit-bot-v5/ ./ \
-  --exclude='venv' --exclude='data' --exclude='frontend/react-dist' \
-  --exclude='AGENTS.md' --exclude='verify.sh' --exclude='deploy.sh' --exclude='conflict-check.sh'
-```
-
----
-
-## 五、关键注意事项
+## 四、关键注意事项
 
 - **永远不要** 用 IP `112.124.3.17` 或 `47.101.204.120`
-- **storage/ 有两个后端文件**：`sqlite_backend.py`（实际运行）和 `db.py`，改 storage 逻辑时两个都改
 - **deploy.sh 的 LOCAL_SRC 是 talentmatch/ 不是 recruit-system/**
-- **当前测试** 有 5 个边界条件失败（match scorer bounds, import/env），不影响功能，不用修
 - **前端 Candidates.jsx 列规范（York要求）**：
   - 8列：姓名/年龄/工作经验/公司/岗位/学校/地点/上传人
-  - 无技能列、无操作列
-  - 详情为单页（非Tab），含人才标签区域
+  - 列表+卡片双视图
+  - 详情为 Tabs（职业画像/技能标签/工作经历/教育背景）
   - 岗位列下方显示工种识别结果（role_type）
-- **打标系统**：tags 字段在 candidates 表已就绪，前端有"人才标签" Card
+- **API 响应格式**：`/api/candidates` 返回 `{items:[], total:N, page:N, page_size:N}`，前端已做兼容处理
+- **打标系统**：tags 字段在 candidates 表已就绪
 - **工种自动识别**：API `/api/candidates/batch-classify` 可批量运行 classifier
+- **后台任务**：每5min聚合隐式信号，每30min健康日志，每小时BT反馈学习
+- **后台任务监控**：`GET /health/scheduler`
+- **存储连接**：busy_timeout 统一 30000ms，WAL 模式，线程本地连接池（可设置 `DISABLE_SQLITE_POOL=1` 禁用）
 
 ---
 
-## 六、完整工作流
+## 五、Codex 自反规则（2026-06-21 血泪教训）
 
-```
-AI改代码 → AI跑测试 → 测试通过 → AI构建前端 → AI部署 → AI验证(v erify.sh全绿) → AI报告结果 → 等待确认
-```
+### 规则1：JSX 修改只用精确行号，禁止字符串拼接
+- ❌ 禁止用 Python `str.replace()` 改 JSX 文件
+- ✅ 用 `sed -n '行号p'` 定位 → 精确行号 python 替换
+- 原因：rolldown JSX parser 对 `)}` token 极其敏感，字符串替换必出语法错误
 
-**verify.sh 必须 ALL PASS（当前阈值：passed≥140 且 failed≤5，Health=200，Candidates>0，Service=active，前端列≥10 title）**
+### 规则2：改配置后必须检查进程实际参数
+- ❌ 不能只看文件内容
+- ✅ 改完 settings.json 后，`ps aux | grep claude` 确认进程实际参数
+- 原因：命令行参数（如 `--max-thinking-tokens 31999`）会覆盖配置文件
+
+### 规则3：阈值/提示/判断 三元一致
+- verify.sh 的 `if [ $X -ge N ]` / pass提示 / fail提示 必须一致
+- 例：判断 `-ge 8`，pass 写 `≥8 OK`，fail 写 `need ≥8`（不能一个10一个8）
+
+### 规则4：严格执行 6 步工作流
+- 改代码 → 跑测试 → 构建前端 → 部署 → 验证 → 报告结果
+- 不跳过任何步骤，不交付未验证的改动
+
+### 规则5：3次同错必换策略
+- 同一种修复方案连续失败 3 次 → 必须换完全不同的方法
+- 原因：反复试同样的方案 = 浪费用户时间

@@ -1,84 +1,88 @@
 # CLAUDE.md — TalentMatch 猎头人岗智能匹配系统
 
-## 项目概览
-- **产品**: TalentMatch — AI 驱动的猎头简历解析与岗位匹配系统
-- **域名**: yorkteam.cn | **服务器**: 47.110.93.137
-- **部署路径**: /opt/talentmatch | **服务名**: talentmatch (port 8878)
-- **用户**: 上海决胜人力资源有限公司
+> 本地: `/Users/ashley/Documents/简历的工作信息/talentmatch/`  
+> 服务器: `root@47.110.93.137` (yorkteam.cn)  
+> 部署路径: `/opt/recruit-bot-v5/` | 服务名: `recruit-bot` | 端口: `8878`  
+> SSH: `ssh -i ~/.ssh/id_ed25519 root@47.110.93.137`  
+> 命名规范: 见 `talentmatch/docs/NAMING.md`
 
-## 核心规则（每次必须遵守）
+---
 
-### 1. Skill 优先原则
-**在执行任何任务前，先搜索社区是否有现成的 Claude Code skill、MCP server 或工具可以加速。**
-- 检查系统提示中可用的 skill 列表
-- 匹配/评分/简历解析相关：优先用开源库而非自写
-- 如果存在合适的 skill，调用 Skill 工具而非手动实现
+## 当前状态
 
-### 2. 代码库结构
-两个目录是同一系统的双副本，修改必须同步：
-- `recruit-system/` — 生产部署版本
-- `talentmatch/` — 开发版本
-- 对其中一个的修改必须同步到另一个
+| 指标 | 值 |
+|------|-----|
+| 测试 | **271 passed, 0 failed, 3 deselected** |
+| 服务 | active (recruit-bot) |
+| Health | 200 OK + `/health/scheduler` |
+| 候选人 | 57 (数据库) / 显示正常 |
+| 前端 | 8 列表格 + 卡片视图，Candidates/Jobs/Dashboard/Search/Match/Batch/Stats/MyCandidates 全可用 |
+| 后端入口 | `app/__init__.py:create_app()`（`main.py` 仅为 CLI 包装） |
+| 存储后端 | 统一 SQLite 核心 schema：`storage/sqlite_common.py:UNIFIED_SCHEMA`；连接池已启用 |
+| 匹配引擎 | v7 UnifiedMatchEngine · 8维度 · 批量编码 · Bradley-Terry 反馈每小时自动学习 |
+| 后台任务 | 每5min聚合隐式信号 · 每30min健康日志 · 每小时BT反馈学习 |
 
-### 3. 改完代码 ≠ 完成
+---
+
+## 飞书文档优先
+**任何 `feishu.cn/wiki/*` 链接，优先用 bot 身份读取：**
+```bash
+lark-cli docs +fetch --api-version v2 --doc "<URL>" --doc-format markdown --as bot
 ```
-改代码 → 跑测试 → 构建前端 → 部署 → 验证
+
+---
+
+## 工作流
+
 ```
-缺一不可。验证通过才算完成。
+改代码 → 测试 → 构建前端 → 部署 → 验证
+```
 
-### 4. 指令约定
-- "检查" = 仅报告问题，不要修复
-- "全部删除" = 包括子目录和 node_modules
-- "是否有问题" = P0/P1/P2 分级报告
-- "彻底的检查" = 0 残留才是完成
-- 用户说"继续"或空输入 = 继续当前未完成的工作
+**不跳过步骤。测试不过就修，验证不过就修。3次尝试后报告给用户。**
 
-### 5. 质量红线
-- **零**裸 except:
-- **零**硬编码凭据/密码/API Key
-- **零**硬编码 IP 地址（112.124.3.17 是旧服务器，必须用 47.110.93.137）
-- **零**硬编码绝对路径（/Users/ashley/、/opt/recruit-bot/）
-- **零**`shell=True` 注入
-- **零**废弃代码引用
-
-### 6. 命名统一
-- 产品: **TalentMatch**
-- 服务: **talentmatch** (不是 recruit-bot)
-- 服务器: **yorkteam.cn** / **47.110.93.137**
-- SSH 密钥: `~/.ssh/id_ed25519` → `~/.ssh/id_rsa`(fallback)
-
-## 项目 Skill
-
-| 命令 | 功能 |
-|------|------|
-| `/audit` | 全面代码审计（硬编码、裸except、废弃IP、注入）— 仅报告 |
-| `/fix` | 审计 → 分类修复 → 验证循环，直到 0 残留 |
-| `/ship` | 一键部署: pytest → npm build → deploy.sh → verify.sh |
-| `/save` | Git 提交 + 推送 + Memory 同步 |
-
-使用 `/` 调用这些 skill 时，按 `.claude/skills/<name>.md` 中的流程执行。
-
-## 部署流水线
 ```bash
 # 1. 测试
-cd talentmatch && pytest tests/ -q
+cd talentmatch && source venv/bin/activate
+python -m pytest tests/ --ignore=tests/test_ttc_pipeline.py -k "not TTC" --tb=line -q
+
 # 2. 构建前端
-cd frontend/react-app && npm run build
+cd frontend/react-app && npx vite build && cd ../..
+
 # 3. 部署
 bash deploy.sh
+
 # 4. 验证
 bash verify.sh
 ```
 
-## 关键文件索引
-- 匹配引擎: `matching/unified_engine.py` (v7 统一引擎，8维度可配置权重)
-- 旧引擎封存: `matching/archived_v6/` (engine_v6.py, matcher_v6.py, hybrid_engine_v6.py)
-- 权重配置: `matching/config/scoring_weights.json` (非工程师可编辑)
-- 存储层: `storage/db.py` (含向量搜索), `storage/sqlite_backend.py`
-- 配置: `app/config.py`, `.env` (gitignored)
-- 测试: `tests/`
-- 审计报告: `docs/audit-2026-06-19.md`
+---
 
-## 已知技术债
-- 反馈数据未回流到评分权重（Bradley-Terry 框架已搭建，待接入真实录用数据）
-- 无连接池、无缓存
+## 停止条件（防死循环）
+- 测试: 271 passed, 0 failed → 可接受
+- 验证: verify.sh 输出 `6 passed, 0 failed` → 完成
+- **超过3轮循环未解决 → 停止并报告用户**
+
+---
+
+## 冲突管理
+部署前运行 `bash conflict-check.sh`。  
+**服务器与本地不一致 → 以服务器为准，先 rsync 同步。**
+
+---
+
+## 关键注意
+- `recruit-system/` 目录已废弃，**不要修改**
+- IP: **只用 `47.110.93.137`**，不用 `112.124.3.17`
+- SQLite 连接池默认启用；如需禁用，设置环境变量 `DISABLE_SQLITE_POOL=1`
+- Bradley-Terry 权重学习每小时运行，结果写入 `matching/config/scoring_weights.json`
+- 后台任务状态：`GET /health/scheduler`
+
+---
+
+## 历史审计与详细架构
+
+完整审计记录、架构图和历史修复清单见：
+
+- `工程档案_v7.md`
+- `talentmatch/docs/NAMING.md`
+- `子系统问题清单_2026-06-22.md`
