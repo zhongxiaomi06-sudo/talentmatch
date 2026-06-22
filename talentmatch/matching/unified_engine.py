@@ -30,14 +30,15 @@ logger = logging.getLogger(__name__)
 # 放在 matching/config/scoring_weights.json，支持热加载
 
 DEFAULT_WEIGHTS = {
-    "skill_match": 0.35,
-    "experience": 0.20,
-    "education": 0.10,
-    "stability": 0.12,
-    "company_tier": 0.08,
-    "salary_fit": 0.05,
-    "industry_alignment": 0.05,
-    "role_level_match": 0.05,
+    "skill_match": 0.24,
+    "experience": 0.18,
+    "education": 0.15,
+    "stability": 0.15,
+    "company_tier": 0.12,
+    "ai_skill_bonus": 0.08,
+    "salary_fit": 0.03,
+    "industry_alignment": 0.03,
+    "role_level_match": 0.02,
 }
 
 WEIGHTS_PATH = Path(__file__).resolve().parent / "config" / "scoring_weights.json"
@@ -176,17 +177,17 @@ class UnifiedMatchEngine:
         candidates: List[CandidateVector],
         top_n: int = 50,
     ) -> List[Tuple[CandidateVector, float]]:
-        """向量语义召回 Top-N 候选人"""
+        """向量语义召回 Top-N 候选人 — 批量编码"""
         if not candidates:
             return []
 
-        job_emb = self.encode_job(job)
-        scored = []
-        for c in candidates:
-            c_emb = self.encode_candidate(c)
-            sim = float(np.dot(c_emb, job_emb))
-            scored.append((c, sim))
+        job_text = f"{job.title} {job.company} {' '.join(job.required_skills)} {' '.join(job.preferred_skills)} {job.description[:2000]}"
+        job_emb = self.embedder.encode(job_text, normalize_embeddings=True)
 
+        texts = [f"{c.current_company or ''} {' '.join(c.skills)} {c.raw_text[:2000]}" for c in candidates]
+        embs = self.embedder.encode(texts, normalize_embeddings=True, batch_size=64, show_progress_bar=False)
+
+        scored = [(c, float(np.dot(emb, job_emb))) for c, emb in zip(candidates, embs)]
         scored.sort(key=lambda x: -x[1])
         return scored[:top_n]
 
@@ -212,13 +213,16 @@ class UnifiedMatchEngine:
         # 5. 公司梯队
         dims.append(self._score_company_tier(candidate, job))
 
-        # 6. 薪资适配
+        # 6. AI 技能加分（三好标准 — York 新要求）
+        dims.append(self._score_ai_skill_bonus(candidate, job))
+
+        # 7. 薪资适配
         dims.append(self._score_salary_fit(candidate, job))
 
-        # 7. 行业对齐
+        # 8. 行业对齐
         dims.append(self._score_industry_alignment(candidate, job))
 
-        # 8. 职级匹配
+        # 9. 职级匹配
         dims.append(self._score_role_level(candidate, job))
 
         return dims
@@ -467,57 +471,150 @@ class UnifiedMatchEngine:
         evidence = f"候选人: {c.role_level} vs 岗位: {j.role_level}(差{diff}级)"
         return DimensionScore("role_level_match", score, self.weights["role_level_match"], evidence)
 
+    def _score_ai_skill_bonus(self, c: CandidateVector, j: JobVector = None) -> DimensionScore:
+        """AI 技能加分 — 识别 LLM/AIGC/大模型/算法/推荐系统等热门 AI 技能。
+
+        Scoring tiers:
+        - 有 LLM + 落地经验 (RAG/Agent/微调) → 1.0
+        - 有 LLM/AIGC 关键词 → 0.85
+        - 有 算法/推荐系统/NLP/CV → 0.65
+        - 有 ML/DL 基础 → 0.45
+        - 无 AI 技能 → 0.0
+        """
+        skills_text = " ".join(c.skills).lower()
+        highlights_text = " ".join(c.highlights).lower() if c.highlights else ""
+        combined = f"{skills_text} {highlights_text}"
+
+        # Tier 1: LLM + practical application
+        llm_kws = {"llm", "大模型", "大语言模型", "aigc", "rag", "agent", "langchain", "fine-tune", "微调", "rlhf", "prompt engineering"}
+        llm_hit = sum(1 for kw in llm_kws if kw in combined)
+
+        if llm_hit >= 2:
+            score = 1.0
+            evidence = f"AI-L1: LLM+落地经验 ({llm_hit}项匹配)"
+        elif llm_hit >= 1:
+            score = 0.85
+            evidence = f"AI-L2: LLM/AIGC ({llm_hit}项匹配)"
+        else:
+            # Tier 2: Algorithm / Recommendation / NLP / CV
+            algo_kws = {"推荐系统", "推荐算法", "搜索算法", "nlp", "自然语言处理", "计算机视觉", "cv", "语音识别", "transformer", "bert", "gpt", "diffusion"}
+            algo_hit = sum(1 for kw in algo_kws if kw in combined)
+
+            if algo_hit >= 2:
+                score = 0.65
+                evidence = f"AI-L3: 算法方向 ({algo_hit}项匹配)"
+            elif algo_hit >= 1:
+                score = 0.55
+                evidence = f"AI-L4: 算法方向基础 ({algo_hit}项匹配)"
+            else:
+                # Tier 3: ML/DL basics
+                ml_kws = {"machine learning", "deep learning", "pytorch", "tensorflow", "pandas", "scikit-learn", "jax", "onnx", "ml", "dl", "机器学习", "深度学习", "数据科学"}
+                ml_hit = sum(1 for kw in ml_kws if kw in combined)
+
+                if ml_hit >= 2:
+                    score = 0.45
+                    evidence = f"AI-L5: ML/DL基础 ({ml_hit}项匹配)"
+                elif ml_hit >= 1:
+                    score = 0.25
+                    evidence = f"AI-L6: ML入门 ({ml_hit}项匹配)"
+                else:
+                    score = 0.0
+                    evidence = "无AI相关技能"
+
+        return DimensionScore("ai_skill_bonus", score, self.weights.get("ai_skill_bonus", 0.08), evidence)
+
     # ── 阶段 3: Bradley-Terry 反馈回流 ───────────────────
 
-    def record_feedback(self, winner_id: str, loser_id: str, dimension: str = "overall"):
-        """记录录用结果反馈 (winner 被录用, loser 未被录用)"""
+    def record_feedback(self, winner_id: str, loser_id: str, dimension: str = "overall",
+                        winner_scores: dict = None, loser_scores: dict = None):
+        """Record hiring outcome feedback (winner hired, loser not hired).
+
+        Optionally accept pre-computed per-dimension scores for both candidates
+        to drive meaningful weight adjustments.
+        """
         self._feedback_buffer.append({
             "winner": winner_id,
             "loser": loser_id,
             "dimension": dimension,
+            "winner_scores": winner_scores or {},
+            "loser_scores": loser_scores or {},
             "timestamp": __import__("time").time(),
         })
         logger.info(f"Feedback recorded: {winner_id} > {loser_id} ({dimension})")
 
     def apply_feedback(self, learning_rate: float = 0.01, min_weight: float = 0.02):
         """
-        Bradley-Terry 式权重调整:
-        对每个反馈对，若 winner 在某个维度得分反而低于 loser，则微调该维度的权重
+        Bradley-Terry style weight adjustment:
+        For each feedback pair, compare per-dimension scores.
+        If the winner scored LOWER than the loser on a dimension,
+        that dimension is penalized (its weight reduced).
+        If the winner scored HIGHER, the dimension is rewarded.
+        Dimensions where winner < loser are likely over-weighted or noisy;
+        dimensions where winner > loser carry real signal.
         """
         if not self._feedback_buffer:
             return
 
-        adjustments = {k: 0.0 for k in self.weights}
+        dimension_deltas = {k: 0.0 for k in self.weights}
+        samples_per_dim = {k: 0 for k in self.weights}
         count = 0
 
         for fb in self._feedback_buffer:
-            # 简化 BT: 用维度差异方向调整
-            dim = fb.get("dimension", "overall")
-            if dim == "overall":
-                # 调整所有维度
-                for k in self.weights:
-                    adjustments[k] += learning_rate * 0.1
-            elif dim in adjustments:
-                adjustments[dim] += learning_rate
+            w_scores = fb.get("winner_scores", {})
+            l_scores = fb.get("loser_scores", {})
+
+            if fb.get("dimension", "overall") == "overall" and w_scores and l_scores:
+                # Per-dimension comparison
+                for dim in self.weights:
+                    w = w_scores.get(dim)
+                    l = l_scores.get(dim)
+                    if w is not None and l is not None and abs(w - l) > 0.001:
+                        # Winner higher → reward dimension
+                        # Winner lower → penalize dimension
+                        direction = 1.0 if w > l else -0.5
+                        magnitude = abs(w - l)
+                        dimension_deltas[dim] += direction * magnitude * learning_rate
+                        samples_per_dim[dim] += 1
+            else:
+                # Overall feedback without per-dimension scores — mild uniform adjustment
+                for dim in self.weights:
+                    dimension_deltas[dim] += learning_rate * 0.05
+                    samples_per_dim[dim] += 1
 
             count += 1
 
         if count > 0:
-            for k in adjustments:
-                self.weights[k] += adjustments[k] / count
+            # Average deltas by sample count per dimension
+            for dim in self.weights:
+                if samples_per_dim[dim] > 0:
+                    self.weights[dim] += dimension_deltas[dim] / samples_per_dim[dim]
 
-            # 归一化 + 保底
-            total = sum(self.weights.values())
-            self.weights = {
-                k: max(min_weight, v / total)
-                for k, v in self.weights.items()
-            }
-            # 再归一化
-            total = sum(self.weights.values())
-            self.weights = {k: v / total for k, v in self.weights.items()}
+            # Normalize + floor (redistribute deficit from clipped dimensions)
+            weights = {k: v for k, v in self.weights.items()}
+            for _ in range(20):  # converge quickly
+                total = sum(weights.values())
+                if total <= 0:
+                    break
+                weights = {k: v / total for k, v in weights.items()}
+                below = {k: min_weight - v for k, v in weights.items() if v < min_weight}
+                if not below:
+                    break
+                deficit = sum(below.values())
+                above = {k: v - min_weight for k, v in weights.items() if v > min_weight}
+                above_total = sum(above.values())
+                if above_total <= 0:
+                    # Cannot satisfy floor without breaking normalization; clip anyway
+                    weights = {k: max(min_weight, v) for k, v in weights.items()}
+                    break
+                weights = {
+                    k: min_weight + (v - min_weight) * (1 - deficit / above_total)
+                    if v > min_weight else min_weight
+                    for k, v in weights.items()
+                }
+            self.weights = weights
 
         self._feedback_buffer.clear()
-        logger.info(f"Weights updated via feedback ({count} samples): {self.weights}")
+        logger.info(f"Weights updated via Bradley-Terry ({count} samples): {self.weights}")
 
     # ── 配置持久化 ───────────────────────────────────────
 
